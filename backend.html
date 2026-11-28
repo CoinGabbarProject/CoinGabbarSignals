@@ -1597,6 +1597,45 @@ async function signalHistoryView() {
       } catch (e) { alert(e.message); b.disabled = false; }
     }));
 
+        $("pdfBtn").addEventListener("click", async () => {
+      const btn = $("pdfBtn"), old = btn.textContent;
+      btn.disabled = true; btn.textContent = "Preparing PDF…";
+      try {
+        const load = src => new Promise((res, rej) => {
+          const el = document.createElement("script");
+          el.src = src; el.onload = res; el.onerror = () => rej(new Error("Could not load " + src));
+          document.head.appendChild(el);
+        });
+        if (!(window.jspdf && window.jspdf.jsPDF)) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+        if (!(window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable)) await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js");
+        const clean = v => String(v ?? "-").replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim();
+        const doc = new window.jspdf.jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+        const now = new Date();
+        doc.setFontSize(14);
+        doc.text("CoinGabbarSignals - Signal History", 40, 36);
+        doc.setFontSize(9);
+        doc.text(clean("Generated " + now.toLocaleString() + " | " + d.signals.length + " signals | " + d.signals.filter(s => s.kept).length + " kept"), 40, 52);
+        doc.autoTable({
+          startY: 62,
+          head: [["Symbol", "Side", "TF", "Score", "Entry", "Stop", "Targets", "Status", "Created", "Kept"]],
+          body: d.signals.map(s => [
+            clean(s.symbol), clean(s.side), clean(s.timeframe), clean(s.score + "/100"),
+            clean(p(s.entry)), clean(p(s.stop)), clean((s.targets || []).map(fmtP).join(", ")),
+            clean(s.status), clean(new Date(s.createdAt).toLocaleString()), s.kept ? "KEPT" : ""
+          ]),
+          styles: { fontSize: 8, cellPadding: 3 },
+          headStyles: { fillColor: [16, 107, 168] },
+          margin: { left: 40, right: 40 },
+          didDrawPage: () => {
+            doc.setFontSize(8);
+            doc.text("Page " + doc.internal.getNumberOfPages(), doc.internal.pageSize.getWidth() - 70, doc.internal.pageSize.getHeight() - 16);
+          }
+        });
+        doc.save("signal-history-" + now.toISOString().slice(0, 10) + ".pdf");
+      } catch (e) { alert("PDF failed: " + e.message); }
+      btn.disabled = false; btn.textContent = old;
+    });
+
     $("purgeBtn").addEventListener("click", async () => {
       if (!confirm("Delete ALL closed signals that are not kept? Open signals are skipped.")) return;
       try {
