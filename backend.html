@@ -1572,6 +1572,7 @@ async function signalHistoryView() {
 
     host.innerHTML = `<div class="panel"><div class="ph"><b>Signal History</b>
       <span>${d.count} signals · ${d.signals.filter(s => s.kept).length} kept
+            <button class="btn" id="pdfBtn" style="margin-left:8px">&#11015; Download PDF</button>
       <button class="btn" id="purgeBtn" style="margin-left:8px">Delete all not kept (closed only)</button></span></div>
       <div class="pb" style="overflow:auto"><table class="table">
       <thead><tr><th>Symbol</th><th>Side</th><th>TF</th><th>Score</th><th>Entry</th><th>Stop</th><th>Targets</th><th>Status</th><th>Created</th><th>Kept</th><th>Action</th></tr></thead>
