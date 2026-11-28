@@ -66,7 +66,7 @@ export const DEFAULT_CONFIG: BuilderConfig = {
   atrStopMult: 2,
   stopBufferAtr: 0.25,
   minStopAtr: 1.5,
-  maxStopAtr: 3,
+  maxStopAtr: 2,
     targetsR: [1, 2, 3],
   exitWeights: [0.5, 0.3, 0.2],
   levelBufferAtr: 0.1,
