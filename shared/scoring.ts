@@ -268,7 +268,7 @@ if (input.gates?.core4) return scoreCoreSel(input, ind, atr, close);
       if ((hi.ema20 - hi.ema50) * s <= 0 || (hl.close - hi.ema50) * s <= 0) critical = critical ?? `${label} trend is against the ${side}`;
     };
     htfCheck(input.confirmation, "Confirmation timeframe");
-    htfCheck(input.htf, "Daily");
+    htfCheck(input.htf, "4H");
   }
 
   // Gate 3: candle confirmation (engulfing or pin-bar rejection, with volume).
