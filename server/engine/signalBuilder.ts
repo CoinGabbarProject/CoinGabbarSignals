@@ -99,7 +99,7 @@ const FULL_GATES: SetupGates = { ...DEFAULT_CONFIG.gates, core4: false, requireF
 /** Separate, versioned strategies. Select live with STRATEGY_PROFILE=A|B|C (default A = current behaviour). */
 export const PROFILES: Record<ProfileId, StrategyProfile> = {
   A: { id: "A", version: STRATEGY_VERSION, label: "CORE4 (EMA + RSI + SMC + liquidation), as configured by env", config: {}, backtestable: true },
-  B: { id: "B", version: "full-v1", label: "Full engine with hard gates (ADX, higher TF, candle), no Fib", backtestable: true,
+  B: { id: "B", version: "mtf-pullback-v1", label: "Full engine with hard gates (ADX, higher TF, candle), no Fib", backtestable: true,
     config: { strategyVersion: "full-v1", fibStop: false, gates: FULL_GATES } },
   C: { id: "C", version: "full-deriv-v1", label: "Profile B + live derivatives required", backtestable: false,
     config: { strategyVersion: "full-deriv-v1", fibStop: false, requireDerivatives: true, gates: FULL_GATES } },
