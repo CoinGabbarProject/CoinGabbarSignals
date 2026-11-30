@@ -280,6 +280,116 @@ const minScore = cfg.gates.requireFib ? Math.min(cfg.minScore, cfg.fibMinScore) 
   return planned.ok ? { kind: "TRADE", plan: planned.plan } : { kind: "NO_TRADE", reason: planned.reason };
 }
 
+/**
+ * MTF Pullback Strategy:
+ * - Detect a recent close beyond a previous swing high/low.
+ * - Require a subsequent EMA20/VWAP retest.
+ * - Require directional reclaim and RSI confirmation.
+ *
+ * This is a strict structure-break proxy, not a complete institutional
+ * order-flow or liquidity-sweep model.
+ */
+function mtfPullbackFailure(
+  candles: BuildSignalInput["candles"],
+  side: 1 | -1,
+  atr: number
+): string | null {
+  if (candles.length < 40 || !Number.isFinite(atr) || atr <= 0) {
+    return "Insufficient 15M candles or ATR for MTF confirmation";
+  }
+
+  const ind = calcIndicators(candles);
+  const last = candles[candles.length - 1];
+
+  if (!ind || !last) {
+    return "15M indicators unavailable";
+  }
+
+  const ema20 = ind.ema20;
+  const vwap = ind.vwap.value;
+  const rsi = ind.rsi.value;
+
+  if (![ema20, vwap, rsi, last.close].every(Number.isFinite)) {
+    return "Invalid EMA, VWAP or RSI data";
+  }
+
+  // 1. Find a recent bullish/bearish structure break.
+  // The latest candle is reserved for the retest confirmation.
+  const start = Math.max(10, candles.length - 8);
+  let structureBreak = false;
+
+  for (let i = start; i < candles.length - 1; i++) {
+    const previous = candles.slice(i - 10, i);
+    const current = candles[i];
+
+    if (previous.length < 10 || !current) continue;
+
+    const swingHigh = Math.max(...previous.map(c => c.high));
+    const swingLow = Math.min(...previous.map(c => c.low));
+
+    if (side === 1 && current.close > swingHigh) {
+      structureBreak = true;
+      break;
+    }
+
+    if (side === -1 && current.close < swingLow) {
+      structureBreak = true;
+      break;
+    }
+  }
+
+  if (!structureBreak) {
+    return "No recent 15M bullish/bearish structure break";
+  }
+
+  // 2. Require EMA20 or VWAP retest.
+  const tolerance = atr * 0.35;
+
+  if (side === 1) {
+    const emaRetest =
+      last.low <= ema20 + tolerance &&
+      last.close > ema20;
+
+    const vwapRetest =
+      last.low <= vwap + tolerance &&
+      last.close > vwap;
+
+    if (!emaRetest && !vwapRetest) {
+      return "LONG: EMA20/VWAP pullback retest not confirmed";
+    }
+
+    if (last.close <= ema20 || last.close <= vwap) {
+      return "LONG: price has not reclaimed EMA20 and VWAP";
+    }
+
+    if (rsi < 50 || rsi > 68) {
+      return `LONG: RSI ${rsi.toFixed(1)} outside 50-68 range`;
+    }
+  } else {
+    const emaRetest =
+      last.high >= ema20 - tolerance &&
+      last.close < ema20;
+
+    const vwapRetest =
+      last.high >= vwap - tolerance &&
+      last.close < vwap;
+
+    if (!emaRetest && !vwapRetest) {
+      return "SHORT: EMA20/VWAP pullback retest not confirmed";
+    }
+
+    if (last.close >= ema20 || last.close >= vwap) {
+      return "SHORT: price has not rejected EMA20 and VWAP";
+    }
+
+    if (rsi < 32 || rsi > 50) {
+      return `SHORT: RSI ${rsi.toFixed(1)} outside 32-50 range`;
+    }
+  }
+
+  return null;
+}
+
 export function buildSignal(input: BuildSignalInput, opts: BuildOptions = {}): FinalSignal {
   const cfg: BuilderConfig = { ...DEFAULT_CONFIG, ...opts.config };
   const now = opts.now ?? Date.now();
