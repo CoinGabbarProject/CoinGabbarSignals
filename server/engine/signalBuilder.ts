@@ -99,10 +99,29 @@ const FULL_GATES: SetupGates = { ...DEFAULT_CONFIG.gates, core4: false, requireF
 /** Separate, versioned strategies. Select live with STRATEGY_PROFILE=A|B|C (default A = current behaviour). */
 export const PROFILES: Record<ProfileId, StrategyProfile> = {
   A: { id: "A", version: STRATEGY_VERSION, label: "CORE4 (EMA + RSI + SMC + liquidation), as configured by env", config: {}, backtestable: true },
-  B: { id: "B", version: "mtf-pullback-v1", label: "Full engine with hard gates (ADX, higher TF, candle), no Fib", backtestable: true,
-    config: { strategyVersion: "full-v1", fibStop: false, gates: FULL_GATES } },
-  C: { id: "C", version: "full-deriv-v1", label: "Profile B + live derivatives required", backtestable: false,
-    config: { strategyVersion: "full-deriv-v1", fibStop: false, requireDerivatives: true, gates: FULL_GATES } },
+B: {
+  id: "B",
+  version: "mtf-pullback-v1",
+  label: "MTF Trend + BOS/CHoCH + EMA20/VWAP Pullback",
+  backtestable: true,
+  config: {
+    strategyVersion: "mtf-pullback-v1",
+    fibStop: false,
+    minScore: 82,
+    minWeightedR: 1.5,
+    atrStopMult: 2,
+    targetsR: [1, 2, 3],
+    exitWeights: [0.5, 0.3, 0.2],
+    gates: {
+      ...FULL_GATES,
+      adxMin: 25,
+      htfFilter: true,
+      requireCandle: true,
+      candleVolMin: 1.2,
+      requireFib: false
+    }
+  }
+},
 };
 
 /** Unknown or empty id falls back to A. */
