@@ -154,14 +154,30 @@ async function guardEntry(input: FinalSignal, tf: Timeframe, deps: EngineDeps, n
   };
 }
 
-// Daily candles barely change: cache per symbol for 30 min (higher-timeframe filter).
+// 4H candles: higher-timeframe trend filter, cached for 30 minutes.
 const htfCache = new Map<string, { at: number; c: Candle[] }>();
-async function htfCandles(deps: EngineDeps, symbol: string, now: number): Promise<Candle[]> {
+
+async function htfCandles(
+  deps: EngineDeps,
+  symbol: string,
+  now: number
+): Promise<Candle[]> {
   const hit = htfCache.get(symbol);
-  if (hit && now - hit.at < 30 * 60_000) return hit.c;
-  const c = await deps.market.getCandles(symbol, "4H", 150, now);
-  htfCache.set(symbol, { at: now, c });
-  return c;
+
+  if (hit && now - hit.at < 30 * 60_000) {
+    return hit.c;
+  }
+
+  const candles = await deps.market.getCandles(
+    symbol,
+    "4H",
+    150,
+    now
+  );
+
+  htfCache.set(symbol, { at: now, c: candles });
+
+  return candles;
 }
 
 // Liquidation events: cached per symbol for 60 s so each scan does not hit the exchange again.
