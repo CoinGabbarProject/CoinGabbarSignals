@@ -280,7 +280,21 @@ export class EngineService {
         ...(active ? { settingsVersion: active.version } : {}),
       };
       try { await this.deps.store.recordRun(summary); } catch (e) { this.log.error(`[scan] could not record run: ${errMsg(e)}`); }
-      this.log.info(`[scan] ${tf}: ${summary.scanned} scanned, ${summary.emitted} new signals, ${summary.errors} errors${active ? ` (settings v${active.version})` : ""}`);
+            this.log.info(`[scan] ${tf}: ${summary.scanned} scanned, ${summary.emitted} new signals, ${summary.errors} errors${active ? ` (settings v${active.version})` : ""}`);
+      {
+        // Why did coins not become signals? Top reasons, numbers collapsed so similar reasons group together.
+        const tally = new Map<string, number>();
+        for (const r of results) {
+          const why = r.outcome === "emitted" ? "EMITTED"
+            : r.outcome === "duplicate" ? "already open for this coin"
+            : r.outcome === "error" ? `error: ${r.error ?? ""}`
+            : (r.reason || r.direction);
+          const key = String(why).replace(/-?\d+(\.\d+)?/g, "#").slice(0, 90);
+          tally.set(key, (tally.get(key) ?? 0) + 1);
+        }
+        const top = [...tally.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${n}x ${k}`).join(" | ");
+        this.log.info(`[scan] reasons: ${top}`);
+      }
       if (summary.errors > 0) this.log.warn(`[scan] failed: ${results.filter((r) => r.outcome === "error").map((r) => `${r.symbol} (${r.error})`).join("; ")}`);
       return summary;
     } finally {
