@@ -159,7 +159,7 @@ const htfCache = new Map<string, { at: number; c: Candle[] }>();
 async function htfCandles(deps: EngineDeps, symbol: string, now: number): Promise<Candle[]> {
   const hit = htfCache.get(symbol);
   if (hit && now - hit.at < 30 * 60_000) return hit.c;
-  const c = await deps.market.getCandles(symbol, "1D", 120, now);
+  const c = await deps.market.getCandles(symbol, "4H", 150, now);
   htfCache.set(symbol, { at: now, c });
   return c;
 }
