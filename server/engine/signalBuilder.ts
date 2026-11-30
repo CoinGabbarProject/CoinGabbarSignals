@@ -408,7 +408,40 @@ export function buildSignal(input: BuildSignalInput, opts: BuildOptions = {}): F
   const age = last ? now - last.timestamp : Infinity;
   const stale = last !== undefined && age > cfg.staleAfterCandles * tfMs;
 
-  let decision = decide(scored, close, atr, adv ? { ns: adv.levels.nearestSupport, nr: adv.levels.nearestResistance } : null, cfg);
+  let decision = decide(
+  scored,
+  close,
+  atr,
+  adv
+    ? {
+        ns: adv.levels.nearestSupport,
+        nr: adv.levels.nearestResistance
+      }
+    : null,
+  cfg
+);
+
+// Apply strict MTF pullback filter only to Profile B.
+if (
+  decision.kind === "TRADE" &&
+  cfg.strategyVersion === "mtf-pullback-v1" &&
+  input.timeframe.primary === "15m"
+) {
+  const side = scored.side === "LONG" ? 1 : -1;
+
+  const failure = mtfPullbackFailure(
+    candles,
+    side,
+    atr
+  );
+
+  if (failure) {
+    decision = {
+      kind: "NO_TRADE",
+      reason: failure
+    };
+  }
+}
   // Never emit a tradeable signal on a stalled feed.
   if (decision.kind === "TRADE" && stale) decision = { kind: "NO_TRADE", reason: "Market data is stale (last candle too old)" };
   if (decision.kind === "TRADE" && cfg.requireDerivatives && !engine.toggles.derivatives) {
