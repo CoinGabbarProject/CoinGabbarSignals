@@ -502,9 +502,17 @@ const ema200 = useMemo(() => {
             value={money(indicators?.ema20)}
           />
           <Stat
-            label="EMA 50"
-            value={money(indicators?.ema50)}
-          />
+  label="EMA 50"
+  value={money(indicators?.ema50)}
+/>
+<Stat
+  label="EMA 100"
+  value={money(ema100)}
+/>
+<Stat
+  label="EMA 200"
+  value={money(ema200)}
+/>
           <Stat
             label="SMA 200"
             value={money(indicators?.sma200)}
