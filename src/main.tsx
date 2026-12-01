@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { MarketSymbolApp } from "./market/MarketSymbolApp.js";
+import { BtcLiveAnalysisPage } from "./academy/BtcLiveAnalysisPage.js";
 import {
   CandlestickSeries,
   LineStyle,
