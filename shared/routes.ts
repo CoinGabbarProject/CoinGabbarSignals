@@ -101,6 +101,24 @@ export const ROUTES = [
   // ───────────── 10. Academy ─────────────
   { id: "academy", path: "/academy", title: "Academy", crumb: "Academy", area: "academy", parent: null, access: "public", layout: "app", activeNav: "academy", indexable: true, query: ["q", "level"], related: ["academy-glossary", "methodology"], summary: "Learning hub organised by topic and level." },
   { id: "academy-topic", path: "/academy/topics/:topicSlug", title: "Academy topic", crumb: "{topicSlug}", area: "academy", parent: "academy", access: "public", layout: "app", activeNav: "academy", indexable: true, summary: "Ordered list of articles in one topic." },
+ {
+  id: "btc-live-analysis",
+  path: "/academy/articles/bitcoin-live-analysis",
+  title: "Bitcoin Price Today: Live BTC Analysis",
+  crumb: "Bitcoin Live Analysis",
+  area: "academy",
+  parent: "academy",
+  access: "public",
+  layout: "reading",
+  activeNav: "academy",
+  indexable: true,
+  related: [
+    "academy-glossary",
+    "tools",
+    "market-symbol"
+  ],
+  summary: "Live Bitcoin price, technical indicators, support and resistance, market research and conditional bullish, bearish and neutral scenarios."
+},
   { id: "academy-article", path: "/academy/articles/:articleSlug", title: "Academy article", crumb: "{articleSlug}", area: "academy", parent: "academy", access: "public", layout: "reading", activeNav: "academy", indexable: true, related: ["academy-glossary", "tools"], summary: "A single lesson." },
   { id: "academy-glossary", path: "/academy/glossary", title: "Glossary", crumb: "Glossary", area: "academy", parent: "academy", access: "public", layout: "reading", activeNav: "academy", indexable: true, query: ["q"], summary: "Definitions of trading and product terms." },
 
