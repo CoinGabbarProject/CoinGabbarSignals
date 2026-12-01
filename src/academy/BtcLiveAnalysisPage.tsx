@@ -240,7 +240,21 @@ export function BtcLiveAnalysisPage() {
 
   const price = ticker?.price ?? null;
 
-  const nearestSupport = levels?.nearestSupport?.price ?? null;
+  const ema100 = useMemo(() => {
+  if (!current || current.status !== "ready") return null;
+  return emaSeries(
+    current.candles.map(c => c.close),
+    100
+  ).at(-1) ?? null;
+}, [current]);
+
+const ema200 = useMemo(() => {
+  if (!current || current.status !== "ready") return null;
+  return emaSeries(
+    current.candles.map(c => c.close),
+    200
+  ).at(-1) ?? null;
+}, [current]);
   const nearestResistance = levels?.nearestResistance?.price ?? null;
 
   const bullishConfirmed =
