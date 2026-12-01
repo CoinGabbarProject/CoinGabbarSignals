@@ -149,10 +149,17 @@ export const PROFILES: Record<ProfileId, StrategyProfile> = {
 
 
 /** Unknown or empty id falls back to A. */
+
 export function resolveProfile(id: string | undefined): StrategyProfile {
-  const k = (id ?? "B").trim().toUpperCase();
-  return k === "C" ? PROFILES.C : k === "A" ? PROFILES.A : PROFILES.B;
+  const k = (id ?? "A").trim().toUpperCase();
+
+  if (k === "A") return PROFILES.A;
+  if (k === "B") return PROFILES.B;
+  if (k === "C") return PROFILES.C;
+
+  return PROFILES.A;
 }
+
 
 export function hasRealDerivatives(d: ScoreInput["derivatives"]): boolean {
   return !!d && [d.fundingRate, d.oiChangePct, d.longShortRatio, d.bookImbalance].every((v) => typeof v === "number" && Number.isFinite(v));
