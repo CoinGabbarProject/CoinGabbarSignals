@@ -255,8 +255,8 @@ const ema200 = useMemo(() => {
     200
   ).at(-1) ?? null;
 }, [current]);
+    const nearestSupport = levels?.nearestSupport?.price ?? null;
   const nearestResistance = levels?.nearestResistance?.price ?? null;
-
   const bullishConfirmed =
     price !== null &&
     nearestResistance !== null &&
