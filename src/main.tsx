@@ -2024,36 +2024,53 @@ function renderRecentSignals(signals: DashboardSignal[]): void {
 const ROOT_ID = "market-symbol-root";
 let mounted: { el: HTMLElement; root: Root } | null = null;
 
+let articleMounted: {
+  el: HTMLElement;
+  root: Root;
+} | null = null;
+
 function sync(): void {
+  // Existing market chart mounting
   const el = document.getElementById(ROOT_ID);
 
-  if (
-    mounted &&
-    mounted.el !== el
-  ) {
+  if (mounted && mounted.el !== el) {
     mounted.root.unmount();
     mounted = null;
   }
 
-  if (
-    el &&
-    !mounted
-  ) {
+  if (el && !mounted) {
     const root = createRoot(el);
 
-    root.render(
-      <MarketSymbolApp />,
-    );
+    root.render(<MarketSymbolApp />);
 
-    mounted = {
-      el,
-      root,
+    mounted = { el, root };
+  }
+
+  // BTC Academy article mounting
+  const articleEl = document.getElementById(
+    "btc-article-root"
+  );
+
+  if (
+    articleMounted &&
+    articleMounted.el !== articleEl
+  ) {
+    articleMounted.root.unmount();
+    articleMounted = null;
+  }
+
+  if (articleEl && !articleMounted) {
+    const root = createRoot(articleEl);
+
+    root.render(<BtcLiveAnalysisPage />);
+
+    articleMounted = {
+      el: articleEl,
+      root
     };
   }
 
-  // Existing index.html dashboard remains untouched.
-  // This updates Recent Signals + Performance Summary
-  // through the TypeScript application layer only.
+  // Existing dashboard analytics remain unchanged.
   startDashboardAnalytics();
 }
 
