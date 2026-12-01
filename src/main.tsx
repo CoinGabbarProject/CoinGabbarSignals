@@ -1,7 +1,26 @@
 import { createRoot } from "react-dom/client";
 import type { Root } from "react-dom/client";
 import { MarketSymbolApp } from "./market/MarketSymbolApp.js";
+import { Component } from "react";
+import type { ReactNode } from "react";
 import { BtcLiveAnalysisPage } from "./academy/BtcLiveAnalysisPage.js";
+
+class ArticleBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("BTC article crashed:", error);
+  }
+  render() {
+    return this.state.failed ? (
+      <div className="panel">Article failed to load. Please refresh.</div>
+    ) : (
+      this.props.children
+    );
+  }
+}
 import {
   CandlestickSeries,
   LineStyle,
