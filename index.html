@@ -1686,6 +1686,49 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
         </div>
       `
     },
+    academy: {
+  title: '▤ Academy',
+  subtitle: 'Crypto education, market research and technical analysis.',
+  content: `
+    <div class="panel">
+      <h3>Bitcoin Market Research</h3>
+      <p style="color:#9db0c5;line-height:1.7">
+        Explore live Bitcoin market analysis, technical
+        indicators, support and resistance, and scenario-based
+        price research.
+      </p>
+
+      <a href="./?page=btc-article"
+         style="
+           display:block;
+           padding:16px;
+           border:1px solid #245477;
+           border-radius:8px;
+           background:#09243b;
+           color:#e7f1fb;
+           text-decoration:none;
+           margin-top:12px;
+         ">
+        <strong>Bitcoin Price Today: Live Analysis</strong>
+        <div style="color:#8da7c1;margin-top:6px">
+          Open BTC Live Technical Analysis →
+        </div>
+      </a>
+    </div>
+  `
+},
+
+'btc-article': {
+  title: '₿ Bitcoin Live Analysis',
+  subtitle: 'Live Bitcoin price, technical indicators, market research and conditional price scenarios.',
+  content: `
+    <div id="btc-article-root">
+      <div class="panel">
+        Loading Bitcoin research...
+      </div>
+    </div>
+  `
+},
 
     paper: {
       title: '◈ Paper Trade',
