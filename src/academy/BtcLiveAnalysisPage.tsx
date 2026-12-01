@@ -2,7 +2,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MarketSymbolApp } from "../market/MarketSymbolApp.js";
 import { API_BASE, fetchCandles } from "../market/marketApi.js";
-import { calcIndicators, calcLevels } from "../../shared/indicators.js";
+import {
+  calcIndicators,
+  calcLevels,
+  emaSeries
+} from "../../shared/indicators.js";
 import type { Candle, Timeframe } from "../../shared/market.js";
 
 type FrameData = {
