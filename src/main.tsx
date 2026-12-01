@@ -2081,7 +2081,11 @@ function sync(): void {
   if (articleEl && !articleMounted) {
     const root = createRoot(articleEl);
 
-    root.render(<BtcLiveAnalysisPage />);
+        root.render(
+      <ArticleBoundary>
+        <BtcLiveAnalysisPage />
+      </ArticleBoundary>
+    );
 
     articleMounted = {
       el: articleEl,
