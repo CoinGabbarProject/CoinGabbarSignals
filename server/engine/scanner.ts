@@ -126,7 +126,8 @@ async function guardEntry(input: FinalSignal, tf: Timeframe, deps: EngineDeps, n
     try {
       const live = await deps.market.getCandles(signal.symbol, EXECUTION_TF[tf], 2, now, true);
       const price = live[live.length - 1]?.close;
-      if (typeof price === "number" && Number.isFinite(price) && (price < signal.entry.min || price > signal.entry.max)) {
+            const tol = (signal.entry.max - signal.entry.min) * Number(process.env.ENTRY_TOLERANCE ?? "1");
+      if (typeof price === "number" && Number.isFinite(price) && (price < signal.entry.min - tol || price > signal.entry.max + tol)) {
         reason = `Live price ${price} is outside the entry zone ${signal.entry.min}-${signal.entry.max}`;
       }
     } catch {
