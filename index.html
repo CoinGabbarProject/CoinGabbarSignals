@@ -8569,7 +8569,7 @@ X.badge = badge; X.notes = notes;
 
               return `
                 <tr>
-                  <td><strong>${escapeHtml(p.symbol)}</strong></td>
+                  <td><button type="button" class="pat-btn" data-symbol="${escapeHtml(p.symbol)}" data-pattern="${escapeHtml(p.pattern)}" data-bias="${escapeHtml(p.bias)}" data-tf="${escapeHtml(p.timeframe)}" data-time="${Number(p.detectedAt)}" style="border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:6px 0;cursor:pointer;white-space:nowrap">📈 ${escapeHtml(p.symbol)}</button></td>
                   <td>${escapeHtml(p.pattern)}</td>
                   <td style="color:${color};font-weight:700">
                     ${escapeHtml(p.bias)}
