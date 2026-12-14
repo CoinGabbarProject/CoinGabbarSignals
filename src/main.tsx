@@ -1352,7 +1352,7 @@ const chartTf = (tf?: string): string => {
 };
 
 const isChartOpen = (id: string): boolean =>
-  id === latestSignalId || id === openId;
+  id === (openId ?? latestSignalId);
 
 function destroyMiniChart(id: string): void {
   const m = miniCharts.get(id);
