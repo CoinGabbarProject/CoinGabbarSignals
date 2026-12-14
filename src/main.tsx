@@ -1734,7 +1734,7 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
     data.forEach((c, i) => {
       if (c.time <= createdSec) sigIdx = i;
     });
-    const start = Math.max(0, sigIdx - 3); // peeche sirf signal/entry candle tak
+    const start = Math.max(0, Math.min(sigIdx - 40, data.length - 60)); // peeche sirf signal/entry candle tak
     const view = data.slice(start);
 
     const first = m.lastFetch === 0;
