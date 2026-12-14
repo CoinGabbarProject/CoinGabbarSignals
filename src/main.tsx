@@ -1339,7 +1339,7 @@ type MiniChart = {
 };
 
 const miniCharts = new Map<string, MiniChart>();
-let openId = ""; // the one extra chart (besides the latest) that is open
+let openId: string | null = null; // null = latest, "" = all closed
 let latestSignalId = "";
 
 const chartTf = (tf?: string): string => {
