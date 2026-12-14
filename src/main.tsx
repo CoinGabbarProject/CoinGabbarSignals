@@ -1831,7 +1831,7 @@ document.addEventListener("click", (ev) => {
   if (!btn) return;
   const id = btn.dataset.chartBtn ?? "";
   // only one chart can be open
-  openId = openId === id ? "" : id; // opening one closes the previous one
+  openId = isChartOpen(id) ? "" : id;
   void refreshDashboardAnalytics();
 });
 
