@@ -23,6 +23,7 @@ class ArticleBoundary extends Component<{ children: ReactNode }, { failed: boole
 }
 import {
   CandlestickSeries,
+    LineSeries,
   LineStyle,
   createChart,
   
