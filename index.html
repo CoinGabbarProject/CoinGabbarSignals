@@ -1897,9 +1897,9 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
 
     }
 
-    updateNavigation(page);
-        if (window.CGS) CGS.onPage(page);
-    if (window.PAPER) PAPER.onPage(page);
+        updateNavigation(page);
+    try { if (window.CGS) CGS.onPage(page); } catch (e) { console.error(e); }
+    try { if (window.PAPER) PAPER.onPage(page); } catch (e) { console.error(e); }
 
     if (page === "patterns") {
       setTimeout(() => {
