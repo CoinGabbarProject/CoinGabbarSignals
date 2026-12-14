@@ -1933,19 +1933,16 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
   }
 
 
-  navLinks.forEach(link => {
-
-    link.addEventListener('click', function (event) {
-
-      event.preventDefault();
-
-      const page =
-        this.dataset.page;
-
-      loadPage(page, true);
-
-    });
-
+    document.addEventListener('click', function (event) {
+    const link = event.target.closest && event.target.closest('a[data-page]');
+    if (!link) return;
+    event.preventDefault();
+    try {
+      loadPage(link.dataset.page, true);
+    } catch (err) {
+      console.error('Page load failed:', err);
+      window.location.href = link.getAttribute('href');
+    }
   });
 
 
