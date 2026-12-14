@@ -28,6 +28,7 @@ import {
   createChart,
   
 } from "lightweight-charts";
+import { initPatternCharts } from "./patternChart";
 import type { AutoscaleInfo, IChartApi, IPriceLine, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { findChartPattern, type PatternCandle } from "./chartPatterns";
 type DashboardSignal = {
