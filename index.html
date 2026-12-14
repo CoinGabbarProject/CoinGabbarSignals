@@ -8560,7 +8560,7 @@ X.badge = badge; X.notes = notes;
         tbody.innerHTML = filtered.length
           ? filtered.map(p => {
               const color =
-                p.bias === "BULLISH" ? "#19df91" : "#ff5266";
+                p.bias === "BULLISH" ? "#19df91" : p.bias === "BEARISH" ? "#ff5266" : "#8ea3b9";
 
               const price = Number(p.price);
               const decimals = price > 0 && price < 1
