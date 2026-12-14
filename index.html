@@ -8513,5 +8513,129 @@ X.badge = badge; X.notes = notes;
   build();
 })();
 </script>
+  
+<script>
+(function () {
+  const API = "https://coingabbarsignals-1.onrender.com/api/v1";
+
+  async function load() {
+    const status = document.getElementById("pattern-status");
+    const tbody = document.getElementById("pattern-results");
+    const summary = document.getElementById("pattern-summary");
+    const tf = document.getElementById("pattern-tf");
+    const bias = document.getElementById("pattern-bias");
+    const refresh = document.getElementById("pattern-refresh");
+
+    if (!status || !tbody || !tf || !bias) return;
+
+    status.textContent = "Scanning configured coins...";
+    tbody.innerHTML = '<tr><td colspan="6">Loading patterns...</td></tr>';
+
+    if (refresh) refresh.disabled = true;
+
+    try {
+      const response = await fetch(
+        API + "/patterns?timeframe=" + encodeURIComponent(tf.value)
+      );
+
+      if (!response.ok) {
+        throw new Error("API returned HTTP " + response.status);
+      }
+
+      const result = await response.json();
+
+      if (!result.success) {
+        throw new Error(result.error || "Pattern scan failed");
+      }
+
+      const patterns = Array.isArray(result.patterns)
+        ? result.patterns
+        : [];
+
+      const render = () => {
+        const selected = bias.value;
+
+        const filtered = patterns.filter(p =>
+          selected === "ALL" || p.bias === selected
+        );
+
+        tbody.innerHTML = filtered.length
+          ? filtered.map(p => {
+              const color =
+                p.bias === "BULLISH" ? "#19df91" : "#ff5266";
+
+              const price = Number(p.price);
+              const decimals = price > 0 && price < 1
+                ? Math.min(12, Math.ceil(-Math.log10(price)) + 3)
+                : 4;
+
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(p.symbol)}</strong></td>
+                  <td>${escapeHtml(p.pattern)}</td>
+                  <td style="color:${color};font-weight:700">
+                    ${escapeHtml(p.bias)}
+                  </td>
+                  <td>${Number(p.confidence)}%</td>
+                  <td>${Number.isFinite(price)
+                    ? "$" + price.toFixed(decimals)
+                    : "—"}</td>
+                  <td>${escapeHtml(p.timeframe)}</td>
+                </tr>
+              `;
+            }).join("")
+          : '<tr><td colspan="6" style="text-align:center;padding:20px">No matching patterns found.</td></tr>';
+      };
+
+      summary.innerHTML = `
+        <div class="mini-row">
+          <span>Scanned Coins</span><b>${Number(result.scanned)}</b>
+        </div>
+        <div class="mini-row">
+          <span>Detected Patterns</span><b>${patterns.length}</b>
+        </div>
+      `;
+
+      render();
+      bias.onchange = render;
+
+      status.textContent =
+        "Scan complete · " + patterns.length +
+        " patterns detected · " + result.scanned + " coins scanned.";
+
+    } catch (error) {
+      console.error("Pattern scanner:", error);
+      status.textContent = "Scan failed: " + error.message;
+      tbody.innerHTML =
+        '<tr><td colspan="6">Unable to load patterns. Check backend API.</td></tr>';
+    } finally {
+      if (refresh) refresh.disabled = false;
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  window.CGSPatternScanner = { load };
+
+  document.addEventListener("click", event => {
+    if (event.target.closest("#pattern-refresh")) {
+      load();
+    }
+  });
+
+  document.addEventListener("change", event => {
+    if (event.target.id === "pattern-tf") load();
+  });
+})();
+</script>
+
 </body>
 </html>
