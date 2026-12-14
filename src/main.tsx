@@ -1339,6 +1339,7 @@ type MiniChart = {
 };
 
 const miniCharts = new Map<string, MiniChart>();
+initPatternCharts(fetchMiniCandles, { tick: miniIstTick, time: miniIstCrosshair });
 let openId: string | null = null; // null = latest, "" = all closed
 let latestSignalId = "";
 
