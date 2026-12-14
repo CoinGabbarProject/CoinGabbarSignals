@@ -1,5 +1,6 @@
 import { CandlestickSeries, LineSeries, createChart, createSeriesMarkers } from "lightweight-charts";
 import type { IChartApi, UTCTimestamp } from "lightweight-charts";
+import { detectStrictPatterns } from "../shared/strictPatterns";
 
 type Candle = { timestamp: number; open: number; high: number; low: number; close: number };
 type Formatters = { tick: (time: unknown, type: number) => string; time: (time: unknown) => string };
@@ -45,7 +46,9 @@ export function initPatternCharts(
     title.textContent = `${symbol} · ${pattern} · ${tf}: loading…`;
     const host = document.createElement("div");
     host.style.height = "260px";
-    wrap.append(title, host);
+    const info = document.createElement("div");
+    info.style.cssText = "padding:6px 0 10px;white-space:pre-line;line-height:1.6;font-size:12px";
+    wrap.append(title, host, info);
     cell.appendChild(wrap);
     tr.after(row);
     const mine = { btn, row, chart: null as IChartApi | null };
@@ -94,70 +97,44 @@ export function initPatternCharts(
     });
     series.setData(candles.map((c, i) => ({ time: sec(i), open: c.open, high: c.high, low: c.low, close: c.close })));
 
-    // same candles the server scanned: the last 80 up to the scan time
-    let end = candles.length - 1;
+    // same closed candles the server scanned, checked with the same rules
     const scanned = Number(time);
-    while (end > 0 && scanned && candles[end]!.timestamp > scanned) end--;
-    const from = Math.max(0, end - 79);
-    const color = bias === "BULLISH" ? "#0f9f66" : "#e0405f";
-    let first = end - 45;
-    let drawn = false;
+    const used = candles.filter((c) => c.timestamp <= scanned);
+    const found = detectStrictPatterns(used).find((p) => p.name === pattern);
+    let first = used.length - 45;
 
-    const line = (points: [number, number][]): void => {
-      const s = chart.addSeries(LineSeries, {
-        color,
-        lineWidth: 2,
-        priceLineVisible: false,
-        lastValueVisible: false,
-        crosshairMarkerVisible: false,
-      });
-      s.setData(points.map(([i, value]) => ({ time: sec(i), value })));
-      first = Math.min(first, points[0]![0] - 5);
-      drawn = true;
-    };
-
-    if (pattern.startsWith("Double")) {
-      const top = pattern === "Double Top";
-      const val = (i: number): number => (top ? candles[i]!.high : candles[i]!.low);
-      const inner = (i: number): number => (top ? candles[i]!.low : candles[i]!.high);
-      const beyond = (a: number, b: number): boolean => (top ? a > b : a < b);
-      const swings: number[] = [];
-      for (let i = from + 2; i <= end - 2; i++) {
-        if ([i - 2, i - 1, i + 1, i + 2].every((j) => beyond(val(i), val(j)))) swings.push(i);
-      }
-      const [p1, p2] = swings.slice(-2);
-      if (p1 !== undefined && p2 !== undefined) {
-        let mid = p1;
-        for (let i = p1; i <= p2; i++) if (beyond(inner(mid), inner(i))) mid = i;
-        const points: [number, number][] = [[p1, val(p1)], [mid, inner(mid)], [p2, val(p2)]];
-        if (end > p2) points.push([end, candles[end]!.close]);
-        line(points);
-        line([[mid, inner(mid)], [end, inner(mid)]]); // neckline
-      }
-    } else if (pattern.includes("Engulfing")) {
-      if (end > 0) {
-        const up = bias === "BULLISH";
-        createSeriesMarkers(series, [end - 1, end].map((i) => ({
-          time: sec(i),
-          position: up ? ("belowBar" as const) : ("aboveBar" as const),
-          shape: up ? ("arrowUp" as const) : ("arrowDown" as const),
+    if (!found) {
+      title.textContent += " · NOT VERIFIED";
+      info.textContent = "This pattern does not pass the strict rules on the candle data. Do not rely on it.";
+    } else {
+      const color = bias === "BULLISH" ? "#0f9f66" : bias === "BEARISH" ? "#e0405f" : "#7c5cff";
+      for (const points of found.lines) {
+        const s = chart.addSeries(LineSeries, {
           color,
-        })));
-        drawn = true;
+          lineWidth: 2,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: false,
+        });
+        s.setData(points.map((p) => ({ time: sec(p.i), value: p.price })));
       }
-    } else if (end - from >= 19) {
-      // triangles and wedges: trend lines through the two 10-candle averages the server compares
-      for (const key of ["high", "low"] as const) {
-        const avg = (start: number): number =>
-          candles.slice(start, start + 10).reduce((sum, c) => sum + c[key], 0) / 10;
-        const a = avg(end - 19);
-        const slope = (avg(end - 9) - a) / 10;
-        const at = (i: number): number => a + slope * (i - (end - 14.5));
-        line([[end - 19, at(end - 19)], [end, at(end)]]);
-      }
+      // numbered dots on the exact candles that make the pattern
+      createSeriesMarkers(series, found.touches.map((p, k) => ({
+        time: sec(p.i),
+        position: p.price >= (candles[p.i]!.high + candles[p.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
+        shape: "circle" as const,
+        color,
+        text: String(k + 1),
+      })));
+      first = Math.min(first, ...found.touches.map((p) => p.i - 5), ...found.lines.flat().map((p) => p.i - 5));
+      info.textContent = [
+        `Status: ${found.status === "CONFIRMED" ? "CONFIRMED" : "FORMING (not confirmed yet)"}`,
+        `${found.status === "CONFIRMED" ? "Confirmation" : "Confirms on"}: ${found.confirm}`,
+        `Invalid on: ${found.fail}`,
+        `Points marked on chart: ${found.touches.length}`,
+      ].join("\n");
     }
 
-    if (!drawn) title.textContent += " (shape no longer visible, scan again)";
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + 2 });
   });
 }
