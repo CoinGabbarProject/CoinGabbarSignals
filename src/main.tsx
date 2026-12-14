@@ -1767,6 +1767,7 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
 /** Called after every table rebuild: re-attaches live charts into the fresh slots. */
 function syncSignalCharts(signals: DashboardSignal[]): void {
   const ids = new Set(signals.map((s) => String(s.id)));
+  if (openId && !ids.has(openId)) openId = null;
 
   // drop charts whose card no longer exists or was closed
   for (const id of [...miniCharts.keys()]) {
