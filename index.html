@@ -1690,7 +1690,67 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
         </div>
       `
     },
-    academy: {
+    
+    patterns: {
+      title: '⌁ Pattern Scanner',
+      subtitle: 'Automatically identify bullish and bearish chart patterns across configured crypto markets.',
+      content: `
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h3>Live Pattern Detection</h3>
+            <button class="mini-action primary" id="pattern-refresh">↻ Scan Now</button>
+          </div>
+
+          <div class="inline-actions" style="margin:12px 0">
+            <select class="tin" id="pattern-tf" style="flex:1">
+              <option value="15m">15 Minutes</option>
+              <option value="30m">30 Minutes</option>
+              <option value="1H" selected>1 Hour</option>
+              <option value="4H">4 Hours</option>
+              <option value="1D">1 Day</option>
+            </select>
+
+            <select class="tin" id="pattern-bias" style="flex:1">
+              <option value="ALL">All Patterns</option>
+              <option value="BULLISH">Bullish</option>
+              <option value="BEARISH">Bearish</option>
+            </select>
+          </div>
+
+          <div id="pattern-summary" class="analysis-grid">
+            <div class="mini-row">
+              <span>Scanned Coins</span><b>—</b>
+            </div>
+            <div class="mini-row">
+              <span>Detected Patterns</span><b>—</b>
+            </div>
+          </div>
+
+          <div id="pattern-status" style="margin:12px 0;color:#8ea3b9">
+            Ready to scan.
+          </div>
+
+          <div style="overflow-x:auto">
+            <table style="width:100%;min-width:650px">
+              <thead>
+                <tr>
+                  <th>Coin</th>
+                  <th>Pattern</th>
+                  <th>Direction</th>
+                  <th>Confidence</th>
+                  <th>Price</th>
+                  <th>Timeframe</th>
+                </tr>
+              </thead>
+              <tbody id="pattern-results">
+                <tr><td colspan="6">Click Scan Now to start.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `
+    },
+
   title: '▤ Academy',
   subtitle: 'Crypto education, market research and technical analysis.',
   content: `
