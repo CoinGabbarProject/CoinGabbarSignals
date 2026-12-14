@@ -2,6 +2,7 @@
 import { Router } from "express";
 import type { Candle, Timeframe } from "../../shared/market.js";
 import { createMarketData } from "../engine/okxMarketData.js";
+import { loadScanConfig } from "../config/env.js";
 
 const router = Router();
 const market = createMarketData();
@@ -29,7 +30,7 @@ function detectPatterns(
   if (c.length < 30) return [];
 
   const found: FoundPattern[] = [];
-  const last = c[c.length - 1];
+    const last = c[c.length - 1]!;
 
   const add = (
     pattern: string,
@@ -59,28 +60,20 @@ function detectPatterns(
   const peaks: number[] = [];
   const bottoms: number[] = [];
 
-  for (let i = 2; i < c.length - 2; i++) {
-    if (
-      c[i].high > c[i - 1].high &&
-      c[i].high > c[i - 2].high &&
-      c[i].high > c[i + 1].high &&
-      c[i].high > c[i + 2].high
-    ) peaks.push(i);
+    for (let i = 2; i < c.length - 2; i++) {
+    const cur = c[i]!;
+    const around = [c[i - 2]!, c[i - 1]!, c[i + 1]!, c[i + 2]!];
 
-    if (
-      c[i].low < c[i - 1].low &&
-      c[i].low < c[i - 2].low &&
-      c[i].low < c[i + 1].low &&
-      c[i].low < c[i + 2].low
-    ) bottoms.push(i);
+    if (around.every(x => cur.high > x.high)) peaks.push(i);
+    if (around.every(x => cur.low < x.low)) bottoms.push(i);
   }
 
   const p1 = peaks.at(-2);
   const p2 = peaks.at(-1);
 
   if (p1 !== undefined && p2 !== undefined && p2 - p1 >= 5) {
-    const a = c[p1].high;
-    const b = c[p2].high;
+        const a = c[p1]!.high;
+    const b = c[p2]!.high;
     const tolerance = Math.abs(a - b) / ((a + b) / 2);
 
     if (tolerance <= 0.015 && last.close < Math.min(a, b)) {
@@ -92,8 +85,8 @@ function detectPatterns(
   const b2 = bottoms.at(-1);
 
   if (b1 !== undefined && b2 !== undefined && b2 - b1 >= 5) {
-    const a = c[b1].low;
-    const b = c[b2].low;
+        const a = c[b1]!.low;
+    const b = c[b2]!.low;
     const tolerance = Math.abs(a - b) / ((a + b) / 2);
 
     if (tolerance <= 0.015 && last.close > Math.max(a, b)) {
@@ -141,7 +134,7 @@ function detectPatterns(
   }
 
   // Bullish / Bearish Engulfing
-  const prev = c[c.length - 2];
+    const prev = c[c.length - 2]!;
 
   const bullishEngulfing =
     prev.close < prev.open &&
@@ -177,14 +170,7 @@ router.get("/patterns", async (req, res) => {
     });
   }
 
-  const symbols = [
-    ...new Set(
-      (process.env.SCAN_SYMBOLS || "")
-        .split(",")
-        .map(x => x.trim().toUpperCase())
-        .filter(x => /^[A-Z0-9]{5,20}$/.test(x))
-    )
-  ];
+    const { symbols } = loadScanConfig();
 
   if (!symbols.length) {
     return res.status(503).json({
