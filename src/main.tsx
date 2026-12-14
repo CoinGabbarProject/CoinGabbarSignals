@@ -1757,6 +1757,7 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
       }
     }
     drawHitLines(m, signal, view);
+    drawPattern(m, view);
   } catch (e) {
     console.error("signal chart:", e);
   } finally {
