@@ -8574,7 +8574,7 @@ X.badge = badge; X.notes = notes;
                   <td style="color:${color};font-weight:700">
                     ${escapeHtml(p.bias)}
                   </td>
-                  <td>${Number(p.confidence)}%</td>
+                  <td>${escapeHtml(p.status)}</td>
                   <td>${Number.isFinite(price)
                     ? "$" + price.toFixed(decimals)
                     : "—"}</td>
