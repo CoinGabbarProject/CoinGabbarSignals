@@ -1765,6 +1765,39 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
   }
 }
 
+/** Draws the detected chart pattern and its name on the chart. */
+const patternDrawings = new WeakMap<MiniChart, { series: ISeriesApi<"Line">[]; label: HTMLDivElement }>();
+function drawPattern(m: MiniChart, view: PatternCandle[]): void {
+  let d = patternDrawings.get(m);
+  if (!d) {
+    d = { series: [], label: document.createElement("div") };
+    d.label.style.cssText =
+      "position:absolute;top:24px;left:58px;z-index:4;pointer-events:none;padding:2px 6px;" +
+      "border-radius:4px;font:700 10px/14px system-ui,sans-serif;color:#fff";
+    m.box.appendChild(d.label);
+    patternDrawings.set(m, d);
+  }
+  d.series.forEach((s) => m.chart.removeSeries(s));
+
+  const p = findChartPattern(view);
+  const color = p?.bias === "BULLISH" ? "#0f9f66" : p?.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
+  d.label.textContent = p ? p.name : "No clear pattern";
+  d.label.style.background = p ? color : "#71869d";
+
+  d.series = (p?.lines ?? []).map((points) => {
+    const line = m.chart.addSeries(LineSeries, {
+      color,
+      lineWidth: 2,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
+    });
+    line.setData(points.map((x) => ({ time: x.time as UTCTimestamp, value: x.value })));
+    return line;
+  });
+}
+
 /** Called after every table rebuild: re-attaches live charts into the fresh slots. */
 function syncSignalCharts(signals: DashboardSignal[]): void {
   const ids = new Set(signals.map((s) => String(s.id)));
