@@ -8641,6 +8641,10 @@ X.badge = badge; X.notes = notes;
 
   window.CGSPatternScanner = { load };
 
+  setInterval(function () {
+    if (document.getElementById("pattern-results") && !document.hidden) load();
+  }, 15 * 60 * 1000);
+
   document.addEventListener("click", event => {
     if (event.target.closest("#pattern-refresh")) {
       load();
