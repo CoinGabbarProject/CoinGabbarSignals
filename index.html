@@ -8552,6 +8552,10 @@ X.badge = badge; X.notes = notes;
         : [];
 
       const render = () => {
+        if (window.CGSRenderPatterns) {
+          window.CGSRenderPatterns(tbody, patterns.filter(p => bias.value === "ALL" || p.bias === bias.value));
+          return;
+        }
         const selected = bias.value;
 
         const filtered = patterns.filter(p =>
