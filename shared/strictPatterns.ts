@@ -561,8 +561,7 @@ const right = rims[1]!;
       [left, middle, right],
       trigger,
       confirmed,
-      inverse ? handleExtreme + atr * 0.2 : handleExtreme - atr * 0.2
-    );
+      
   }
 
 
