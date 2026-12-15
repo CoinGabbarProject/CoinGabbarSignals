@@ -418,7 +418,10 @@ function detectClassicalPatterns(
           (!bull && upperSlope > 0 && lowerSlope > 0);
 
         if (isPennant || isFlag) {
-          const breakout = bull ? consHigh : consLow;
+                const previousConsolidation = consolidation.slice(0, -1);
+      const breakout = bull
+        ? Math.max(...previousConsolidation.map(x => x.high))
+        : Math.min(...previousConsolidation.map(x => x.low));
           const confirmed = bull
             ? last.close > breakout
             : last.close < breakout;
