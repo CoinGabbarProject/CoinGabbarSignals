@@ -73,7 +73,8 @@ const server = createApp(config, { engine, store, settings, presets }).listen(co
   );
 });
 const shutdown = (): void => {
-  engine.stop();
+    engine.stop();
+  patternAlerts?.stop();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 };
