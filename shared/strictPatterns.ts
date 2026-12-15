@@ -118,9 +118,18 @@ function trendShape(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detecte
   else if (u === -1 && d === 0 && narrowing) { name = "Descending Triangle"; expect = -1; }
   else if (u === 1 && d === 1 && narrowing) { name = "Rising Wedge"; expect = -1; }
   else if (u === -1 && d === -1 && narrowing) { name = "Falling Wedge"; expect = 1; }
-  else if (u === 1 && d === 1 && parallel) { name = "Rising Channel"; }
-  else if (u === -1 && d === -1 && parallel) { name = "Falling Channel"; }
-  else if (u === 0 && d === 0 && parallel) name = "Range";
+    else if (u === 1 && d === 1 && parallel) {
+    name = "Ascending Channel";
+  }
+  else if (u === -1 && d === -1 && parallel) {
+    name = "Descending Channel";
+  }
+  else if (u === 0 && d === 0 && parallel) {
+    name = "Rectangle / Trading Range";
+  }
+  else if (u === 1 && d === -1 && ratio > 1.35) {
+    name = "Broadening Formation";
+  }
   else return null;
 
   const broke: -1 | 0 | 1 = up.breakAt !== null ? 1 : dn.breakAt !== null ? -1 : 0;
