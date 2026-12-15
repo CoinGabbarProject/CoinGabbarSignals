@@ -17,6 +17,9 @@ type FoundPattern = {
   pattern: string;
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
   status: "CONFIRMED" | "FORMING";
+  confirm: string;
+  fail: string;
+  points: number;
   timeframe: string;
   price: number;
   detectedAt: number;
