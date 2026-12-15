@@ -268,11 +268,14 @@ const p3 = p[2]!;
     const main = inverse ? lows : highs;
     const opposite = inverse ? highs : lows;
     const shoulders = main.slice(-3);
+        if (shoulders.length !== 3) continue;
+    const firstShoulder = shoulders[0]!;
+    const lastShoulder = shoulders[2]!;
     const neckPoints = opposite.filter(
-      x => x.i > shoulders[0]?.i && x.i < shoulders[2]?.i
+      x => x.i > firstShoulder.i && x.i < lastShoulder.i
     ).slice(-2);
 
-    if (shoulders.length !== 3 || neckPoints.length !== 2) continue;
+    if (neckPoints.length !== 2) continue;
 
     if (shoulders.length !== 3 || neckPoints.length !== 2) continue;
 
