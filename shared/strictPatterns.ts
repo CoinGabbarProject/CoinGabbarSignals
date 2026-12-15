@@ -269,7 +269,11 @@ function detectClassicalPatterns(
 
     if (shoulders.length !== 3 || neckPoints.length !== 2) continue;
 
-    const [left, head, right] = shoulders;
+    if (shoulders.length !== 3 || neckPoints.length !== 2) continue;
+
+const left = shoulders[0]!;
+const head = shoulders[1]!;
+const right = shoulders[2]!;
     const shoulderTolerance = atr * 1.0;
     const headDistance = inverse
       ? Math.min(left.price, right.price) - head.price
