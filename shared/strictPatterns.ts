@@ -461,16 +461,16 @@ const right = shoulders[2]!;
 
   // --------------------------------------------------
     // --------------------------------------------------
+
+  // --------------------------------------------------
   // CUP & HANDLE / INVERTED CUP & HANDLE
   // --------------------------------------------------
   for (const inverse of [false, true]) {
     const rims = inverse ? lows.slice(-2) : highs.slice(-2);
     if (rims.length !== 2) continue;
 
-    if (rims.length !== 2) continue;
-
-const left = rims[0]!;
-const right = rims[1]!;
+    const left = rims[0]!;
+    const right = rims[1]!;
     if (right.i - left.i < 18 || end - right.i > 12) continue;
 
     const centerCandidates = (inverse ? highs : lows).filter(
@@ -517,9 +517,10 @@ const right = rims[1]!;
         ? handleExtreme + atr * 0.2
         : handleExtreme - atr * 0.2
     );
-  
-  // --------------------------------------------------
+  }
 
+  return out;
+}
 
     if (pivots.length !== 3) continue;
 
