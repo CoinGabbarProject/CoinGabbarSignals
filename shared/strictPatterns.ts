@@ -160,6 +160,375 @@ function trendShape(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detecte
   };
 }
 
+function detectClassicalPatterns(
+  c: PCandle[],
+  highs: Pt[],
+  lows: Pt[],
+  atr: number
+): Detected[] {
+  const end = c.length - 1;
+  const out: Detected[] = [];
+  const last = c[end]!;
+
+  const add = (
+    name: string,
+    bias: "BULLISH" | "BEARISH" | "NEUTRAL",
+    points: Pt[],
+    neckline: number,
+    confirmed: boolean,
+    fail: number,
+    lines: Pt[][] = []
+  ) => {
+    out.push({
+      name,
+      bias,
+      status: confirmed ? "CONFIRMED" : "FORMING",
+      lines: lines.length ? lines : [points],
+      touches: points,
+      confirm: confirmed
+        ? "Pattern confirmation candle has closed"
+        : `${bias === "BULLISH" ? "Close above" : bias === "BEARISH" ? "Close below" : "Close outside"} ${price(neckline)}`,
+      fail: `Close ${bias === "BULLISH" ? "below" : "above"} ${price(fail)}`
+    });
+  };
+
+  const near = (a: number, b: number, tolerance = atr * 0.65) =>
+    Math.abs(a - b) <= tolerance;
+
+  const betweenExtreme = (
+    from: number,
+    to: number,
+    top: boolean
+  ): Pt => {
+    let result: Pt = {
+      i: from,
+      price: top ? c[from]!.low : c[from]!.high
+    };
+
+    for (let i = from; i <= to; i++) {
+      const value = top ? c[i]!.low : c[i]!.high;
+      if (top ? value < result.price : value > result.price) {
+        result = { i, price: value };
+      }
+    }
+    return result;
+  };
+
+  // --------------------------------------------------
+  // TRIPLE TOP / TRIPLE BOTTOM
+  // --------------------------------------------------
+  for (const top of [true, false]) {
+    const swings = top ? highs : lows;
+    const p = swings.slice(-3);
+
+    if (p.length === 3 &&
+        p[2]!.i - p[0]!.i >= 15 &&
+        near(p[0]!.price, p[1]!.price) &&
+        near(p[1]!.price, p[2]!.price)) {
+
+      const middle = betweenExtreme(p[0]!.i, p[2]!.i, top);
+      const outer = top
+        ? Math.max(...p.map(x => x.price))
+        : Math.min(...p.map(x => x.price));
+
+      const confirmed = top
+        ? last.close < middle.price
+        : last.close > middle.price;
+
+      const stillValid = top
+        ? last.high <= outer + atr * 0.25
+        : last.low >= outer - atr * 0.25;
+
+      if (stillValid && Math.abs(outer - middle.price) >= atr * 2) {
+        add(
+          top ? "Triple Top" : "Triple Bottom",
+          top ? "BEARISH" : "BULLISH",
+          p,
+          middle.price,
+          confirmed,
+          outer,
+          [
+            p,
+            [middle, { i: end, price: middle.price }]
+          ]
+        );
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // HEAD & SHOULDERS / INVERSE HEAD & SHOULDERS
+  // --------------------------------------------------
+  for (const inverse of [false, true]) {
+    const main = inverse ? lows : highs;
+    const opposite = inverse ? highs : lows;
+    const shoulders = main.slice(-3);
+    const neckPoints = opposite.filter(
+      x => x.i > shoulders[0]?.i && x.i < shoulders[2]?.i
+    ).slice(-2);
+
+    if (shoulders.length !== 3 || neckPoints.length !== 2) continue;
+
+    const [left, head, right] = shoulders;
+    const shoulderTolerance = atr * 1.0;
+    const headDistance = inverse
+      ? Math.min(left.price, right.price) - head.price
+      : head.price - Math.max(left.price, right.price);
+
+    const shouldersMatch =
+      Math.abs(left.price - right.price) <= shoulderTolerance;
+
+    if (
+      !shouldersMatch ||
+      headDistance < atr * 1.0 ||
+      right.i - left.i < 12 ||
+      end - right.i > 20
+    ) continue;
+
+    const neckSlope =
+      (neckPoints[1]!.price - neckPoints[0]!.price) /
+      (neckPoints[1]!.i - neckPoints[0]!.i);
+
+    const neckline =
+      neckPoints[1]!.price +
+      neckSlope * (end - neckPoints[1]!.i);
+
+    const confirmed = inverse
+      ? last.close > neckline
+      : last.close < neckline;
+
+    const fail = inverse
+      ? Math.min(left.price, right.price) - atr * 0.25
+      : Math.max(left.price, right.price) + atr * 0.25;
+
+    add(
+      inverse ? "Inverse Head & Shoulders" : "Head & Shoulders",
+      inverse ? "BULLISH" : "BEARISH",
+      [left, head, right],
+      neckline,
+      confirmed,
+      fail,
+      [
+        [left, head, right],
+        [neckPoints[0]!, neckPoints[1]!, {
+          i: end,
+          price: neckline
+        }]
+      ]
+    );
+  }
+
+  // --------------------------------------------------
+  // 1-2-3 REVERSAL
+  // --------------------------------------------------
+  const h = highs.slice(-2);
+  const l = lows.slice(-2);
+
+  if (h.length === 2 && l.length === 2) {
+    const high1 = h[0]!;
+    const high2 = h[1]!;
+    const low1 = l[0]!;
+    const low2 = l[1]!;
+
+    // Bearish: lower high after a previous high.
+    if (
+      high2.i > low1.i &&
+      high2.price < high1.price - atr * 0.25 &&
+      low1.i > high1.i &&
+      end - high2.i <= 20
+    ) {
+      const confirmed = last.close < low1.price;
+      add(
+        "1-2-3 Bearish Reversal",
+        "BEARISH",
+        [high1, low1, high2],
+        low1.price,
+        confirmed,
+        high2.price
+      );
+    }
+
+    // Bullish: higher low after a previous low.
+    if (
+      low2.i > high1.i &&
+      low2.price > low1.price + atr * 0.25 &&
+      high1.i > low1.i &&
+      end - low2.i <= 20
+    ) {
+      const confirmed = last.close > high1.price;
+      add(
+        "1-2-3 Bullish Reversal",
+        "BULLISH",
+        [low1, high1, low2],
+        high1.price,
+        confirmed,
+        low2.price
+      );
+    }
+  }
+
+  // --------------------------------------------------
+  // BULL FLAG / BEAR FLAG / PENNANTS
+  // --------------------------------------------------
+  if (c.length >= 30) {
+    const impulseStart = Math.max(0, end - 25);
+    const consolidationStart = Math.max(impulseStart + 5, end - 12);
+
+    const impulse = c.slice(impulseStart, consolidationStart);
+    const consolidation = c.slice(consolidationStart, end + 1);
+
+    if (impulse.length >= 5 && consolidation.length >= 6) {
+      const impulseMove =
+        impulse[impulse.length - 1]!.close - impulse[0]!.open;
+
+      const impulseSize = Math.abs(impulseMove);
+      const impulseRange = Math.max(
+        ...impulse.map(x => x.high)
+      ) - Math.min(...impulse.map(x => x.low));
+
+      const consHigh = Math.max(...consolidation.map(x => x.high));
+      const consLow = Math.min(...consolidation.map(x => x.low));
+      const consRange = consHigh - consLow;
+
+      const upperP = highs.filter(x => x.i >= consolidationStart);
+      const lowerP = lows.filter(x => x.i >= consolidationStart);
+
+      const isImpulse = impulseSize >= atr * 3;
+      const isTight = consRange <= impulseRange * 0.65;
+
+      if (isImpulse && isTight && upperP.length >= 2 && lowerP.length >= 2) {
+        const bull = impulseMove > 0;
+        const upperSlope =
+          (upperP[upperP.length - 1]!.price - upperP[0]!.price) /
+          Math.max(1, upperP[upperP.length - 1]!.i - upperP[0]!.i);
+        const lowerSlope =
+          (lowerP[lowerP.length - 1]!.price - lowerP[0]!.price) /
+          Math.max(1, lowerP[lowerP.length - 1]!.i - lowerP[0]!.i);
+
+        const converging =
+          Math.abs(upperSlope - lowerSlope) > atr * 0.015 &&
+          (upperSlope - lowerSlope) * (bull ? 1 : -1) < 0;
+
+        const parallel =
+          Math.abs(upperSlope - lowerSlope) <= atr * 0.025;
+
+        const isPennant = converging;
+        const isFlag = parallel ||
+          (bull && upperSlope < 0 && lowerSlope < 0) ||
+          (!bull && upperSlope > 0 && lowerSlope > 0);
+
+        if (isPennant || isFlag) {
+          const breakout = bull ? consHigh : consLow;
+          const confirmed = bull
+            ? last.close > breakout
+            : last.close < breakout;
+
+          add(
+            bull
+              ? (isPennant ? "Bull Pennant" : "Bull Flag")
+              : (isPennant ? "Bear Pennant" : "Bear Flag"),
+            bull ? "BULLISH" : "BEARISH",
+            [
+              { i: impulseStart, price: impulse[0]!.open },
+              { i: consolidationStart, price: impulse[impulse.length - 1]!.close },
+              { i: end, price: bull ? consLow : consHigh }
+            ],
+            breakout,
+            confirmed,
+            bull ? consLow : consHigh
+          );
+        }
+      }
+    }
+  }
+
+  // --------------------------------------------------
+  // CUP & HANDLE / INVERTED CUP & HANDLE
+  // --------------------------------------------------
+  for (const inverse of [false, true]) {
+    const main = inverse ? highs : lows;
+    const pivots = main.slice(-3);
+
+    if (pivots.length !== 3) continue;
+
+    const [left, middle, right] = pivots;
+    if (middle.i <= left.i || right.i <= middle.i) continue;
+    if (right.i - left.i < 18 || end - right.i > 12) continue;
+
+    const rimDifference = Math.abs(left.price - right.price);
+    const depth = inverse
+      ? middle.price - Math.max(left.price, right.price)
+      : Math.min(left.price, right.price) - middle.price;
+
+    if (rimDifference > atr * 1.25 || depth < atr * 2) continue;
+
+    const handleStart = right.i;
+    const handle = c.slice(handleStart, end + 1);
+    if (handle.length < 3) continue;
+
+    const handleExtreme = inverse
+      ? Math.max(...handle.map(x => x.high))
+      : Math.min(...handle.map(x => x.low));
+
+    const handleSize = inverse
+      ? handleExtreme - right.price
+      : right.price - handleExtreme;
+
+    if (handleSize > depth * 0.5) continue;
+
+    const trigger = (left.price + right.price) / 2;
+    const confirmed = inverse
+      ? last.close < trigger
+      : last.close > trigger;
+
+    add(
+      inverse ? "Inverted Cup & Handle" : "Cup & Handle",
+      inverse ? "BEARISH" : "BULLISH",
+      [left, middle, right],
+      trigger,
+      confirmed,
+      inverse ? handleExtreme + atr * 0.2 : handleExtreme - atr * 0.2
+    );
+  }
+
+  // --------------------------------------------------
+  // BROADENING FORMATION
+  // Expanding swing highs and expanding swing lows.
+  // --------------------------------------------------
+  if (highs.length >= 3 && lows.length >= 3) {
+    const recentHighs = highs.slice(-3);
+    const recentLows = lows.slice(-3);
+
+    const higherHighs =
+      recentHighs[1]!.price > recentHighs[0]!.price &&
+      recentHighs[2]!.price > recentHighs[1]!.price;
+
+    const lowerLows =
+      recentLows[1]!.price < recentLows[0]!.price &&
+      recentLows[2]!.price < recentLows[1]!.price;
+
+    const highSpan =
+      recentHighs[2]!.price - recentHighs[0]!.price;
+    const lowSpan =
+      recentLows[0]!.price - recentLows[2]!.price;
+
+    if (higherHighs && lowerLows &&
+        highSpan >= atr && lowSpan >= atr) {
+      add(
+        "Broadening Formation",
+        "NEUTRAL",
+        [...recentHighs, ...recentLows].sort((a, b) => a.i - b.i),
+        (recentHighs[2]!.price + recentLows[2]!.price) / 2,
+        false,
+        recentLows[2]!.price
+      );
+    }
+  }
+
+  return out;
+}
+
+
 function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): Detected | null {
   const end = c.length - 1;
   const s = top ? 1 : -1; // flips every comparison for Double Bottom
