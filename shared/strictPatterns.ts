@@ -517,7 +517,7 @@ const right = rims[1]!;
         ? handleExtreme + atr * 0.2
         : handleExtreme - atr * 0.2
     );
-  }
+  
   // --------------------------------------------------
 
 
