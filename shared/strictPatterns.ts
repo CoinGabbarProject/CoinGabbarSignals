@@ -224,9 +224,7 @@ function detectClassicalPatterns(
     const p = swings.slice(-3);
 if (p.length !== 3) continue;
 
-const p1 = p[0]!;
-const p2 = p[1]!;
-const p3 = p[2]!;
+
 
     if (p.length === 3 &&
         p[2]!.i - p[0]!.i >= 15 &&
