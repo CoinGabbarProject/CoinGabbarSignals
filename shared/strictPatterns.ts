@@ -639,3 +639,177 @@ function engulfing(c: PCandle[], atr: number): Detected | null {
     fail: `close ${s === 1 ? "below" : "above"} ${price(extreme)}`,
   };
 }
+
+// ======================================================================
+// BAR / CANDLESTICK PATTERNS (rules from Crypto_Chart_Patterns.xlsm)
+// ======================================================================
+function detectBarPatterns(c: PCandle[], atr: number): Detected[] {
+  const end = c.length - 1;
+  if (end < 8) return [];
+  const out: Detected[] = [];
+  const k = c[end]!;
+  const p = c[end - 1]!;
+  const q = c[end - 2]!;
+
+  const body = (x: PCandle): number => Math.abs(x.close - x.open);
+  const range = (x: PCandle): number => x.high - x.low;
+  const isUp = (x: PCandle): boolean => x.close > x.open;
+  const isDown = (x: PCandle): boolean => x.close < x.open;
+  const upWick = (x: PCandle): number => x.high - Math.max(x.open, x.close);
+  const loWick = (x: PCandle): number => Math.min(x.open, x.close) - x.low;
+  const mid = (x: PCandle): number => (x.open + x.close) / 2;
+  const bodyHigh = (x: PCandle): number => Math.max(x.open, x.close);
+  const bodyLow = (x: PCandle): number => Math.min(x.open, x.close);
+  // move of the 6 candles BEFORE the pattern starts (negative = fall)
+  const priorMove = (firstBar: number): number => c[firstBar - 1]!.close - c[Math.max(0, firstBar - 7)]!.close;
+  const long = (x: PCandle): boolean => body(x) >= atr * 0.8;
+
+  const add = (
+    name: string,
+    bias: "BULLISH" | "BEARISH" | "NEUTRAL",
+    bars: number,
+    status: "CONFIRMED" | "FORMING",
+    confirm: string,
+    fail: string,
+  ): void => {
+    const touches: Pt[] = [];
+    for (let i = end - bars + 1; i <= end; i++) touches.push({ i, price: c[i]!.close });
+    out.push({ name, bias, status, lines: [], touches, confirm, fail });
+  };
+
+  const downBefore1 = priorMove(end) < -atr * 1.5;
+  const upBefore1 = priorMove(end) > atr * 1.5;
+
+  // ---- 1 bar ----
+  if (range(k) >= atr * 0.5 && body(k) <= range(k) * 0.1 && loWick(k) < range(k) * 0.6 && upWick(k) < range(k) * 0.6) {
+    add("Doji", "NEUTRAL", 1, "FORMING",
+      `close above ${price(k.high)} or below ${price(k.low)}`, "a close back inside the doji range");
+  }
+  if (downBefore1 && body(k) > 0 && range(k) >= atr * 0.6 && loWick(k) >= body(k) * 2 && upWick(k) <= body(k) * 0.5) {
+    add("Hammer", "BULLISH", 1, k.close > p.high ? "CONFIRMED" : "FORMING",
+      `close above ${price(k.high)}`, `close below ${price(k.low)}`);
+  }
+  if (upBefore1 && body(k) > 0 && range(k) >= atr * 0.6 && loWick(k) >= body(k) * 2 && upWick(k) <= body(k) * 0.5) {
+    add("Hanging Man", "BEARISH", 1, k.close < p.low ? "CONFIRMED" : "FORMING",
+      `close below ${price(k.low)}`, `close above ${price(k.high)}`);
+  }
+  if (upBefore1 && body(k) > 0 && range(k) >= atr * 0.6 && upWick(k) >= body(k) * 2 && loWick(k) <= body(k) * 0.5 && bodyLow(k) > p.close) {
+    add("Shooting Star", "BEARISH", 1, k.close < p.low ? "CONFIRMED" : "FORMING",
+      `close below ${price(k.low)}`, `close above ${price(k.high)}`);
+  }
+  if (downBefore1 && body(k) > 0 && range(k) >= atr * 0.6 && upWick(k) >= body(k) * 2 && loWick(k) <= body(k) * 0.5 && bodyHigh(k) < p.close) {
+    add("Inverted Hammer", "BULLISH", 1, "FORMING",
+      `close above ${price(k.high)}`, `close below ${price(k.low)}`);
+  }
+
+  // ---- 2 bars ----
+  if (k.high < p.high && k.low > p.low) {
+    add("Inside Bar", "NEUTRAL", 2, "FORMING",
+      `close above ${price(p.high)} or below ${price(p.low)}`, "a close back inside the mother bar");
+  }
+  if (k.high > p.high && k.low < p.low) {
+    const bull = k.close > p.close;
+    add("Outside Bar", bull ? "BULLISH" : "BEARISH", 2, "CONFIRMED",
+      "candle has closed", `close ${bull ? "below" : "above"} ${price(bull ? k.low : k.high)}`);
+  }
+  if (priorMove(end) < -atr * 1.5 && k.low < p.low && k.close > p.close) {
+    add("Key Reversal Up", "BULLISH", 2, k.close > p.high ? "CONFIRMED" : "FORMING",
+      `close above ${price(p.high)}`, `close below ${price(k.low)}`);
+  }
+  if (priorMove(end) > atr * 1.5 && k.high > p.high && k.close < p.close) {
+    add("Key Reversal Down", "BEARISH", 2, k.close < p.low ? "CONFIRMED" : "FORMING",
+      `close below ${price(p.low)}`, `close above ${price(k.high)}`);
+  }
+  const last7 = c.slice(-7).map(range);
+  if (range(k) > 0 && range(k) === Math.min(...last7) && range(k) < atr * 0.6) {
+    add("Narrow Range 7 (NR7)", "NEUTRAL", 1, "FORMING",
+      `close above ${price(k.high)} or below ${price(k.low)}`, "a close back inside the NR7 range");
+  }
+  if (long(p) && body(k) > 0) {
+    // Engulfing is handled by engulfing(); Harami and Piercing / Dark cloud here
+    if (isDown(p) && isUp(k) && bodyHigh(k) < bodyHigh(p) && bodyLow(k) > bodyLow(p) && body(k) <= body(p) * 0.5 && priorMove(end - 1) < -atr * 1.5) {
+      add("Bullish Harami", "BULLISH", 2, "FORMING",
+        `close above ${price(p.open)}`, `close below ${price(p.close)}`);
+    }
+    if (isUp(p) && isDown(k) && bodyHigh(k) < bodyHigh(p) && bodyLow(k) > bodyLow(p) && body(k) <= body(p) * 0.5 && priorMove(end - 1) > atr * 1.5) {
+      add("Bearish Harami", "BEARISH", 2, "FORMING",
+        `close below ${price(p.open)}`, `close above ${price(p.close)}`);
+    }
+    if (isDown(p) && isUp(k) && k.open < p.low && k.close > mid(p) && k.close < p.open && priorMove(end - 1) < -atr * 1.5) {
+      add("Piercing Line", "BULLISH", 2, "CONFIRMED", "candle has closed", `close below ${price(k.low)}`);
+    }
+    if (isUp(p) && isDown(k) && k.open > p.high && k.close < mid(p) && k.close > p.open && priorMove(end - 1) > atr * 1.5) {
+      add("Dark Cloud Cover", "BEARISH", 2, "CONFIRMED", "candle has closed", `close above ${price(k.high)}`);
+    }
+  }
+  const tol = atr * 0.1;
+  if (upBefore1 && isUp(p) && isDown(k) && Math.abs(k.high - p.high) <= tol) {
+    add("Tweezer Top", "BEARISH", 2, "FORMING", `close below ${price(k.low)}`, `close above ${price(Math.max(k.high, p.high))}`);
+  }
+  if (downBefore1 && isDown(p) && isUp(k) && Math.abs(k.low - p.low) <= tol) {
+    add("Tweezer Bottom", "BULLISH", 2, "FORMING", `close above ${price(k.high)}`, `close below ${price(Math.min(k.low, p.low))}`);
+  }
+
+  // ---- 3 bars ----
+  const small = (x: PCandle): boolean => body(x) <= atr * 0.35;
+  if (long(q) && small(p) && priorMove(end - 2) < -atr * 1.5 && isDown(q) && isUp(k) && bodyHigh(p) < q.close && k.close > mid(q) && body(k) >= atr * 0.6) {
+    add("Morning Star", "BULLISH", 3, "CONFIRMED", "candle has closed", `close below ${price(p.low)}`);
+  }
+  if (long(q) && small(p) && priorMove(end - 2) > atr * 1.5 && isUp(q) && isDown(k) && bodyLow(p) > q.close && k.close < mid(q) && body(k) >= atr * 0.6) {
+    add("Evening Star", "BEARISH", 3, "CONFIRMED", "candle has closed", `close above ${price(p.high)}`);
+  }
+  const trio = [q, p, k];
+  const strong = (x: PCandle): boolean => body(x) >= atr * 0.5;
+  if (trio.every((x) => isUp(x) && strong(x) && upWick(x) <= body(x) * 0.3) &&
+      p.close > q.close && k.close > p.close &&
+      p.open > q.open && p.open <= q.close && k.open > p.open && k.open <= p.close) {
+    add("Three White Soldiers", "BULLISH", 3, "CONFIRMED", "candle has closed", `close below ${price(q.low)}`);
+  }
+  if (trio.every((x) => isDown(x) && strong(x) && loWick(x) <= body(x) * 0.3) &&
+      p.close < q.close && k.close < p.close &&
+      p.open < q.open && p.open >= q.close && k.open < p.open && k.open >= p.close) {
+    add("Three Black Crows", "BEARISH", 3, "CONFIRMED", "candle has closed", `close above ${price(q.high)}`);
+  }
+
+  return out;
+}
+
+// ======================================================================
+// THREE FALLING PEAKS / THREE RISING VALLEYS
+// ======================================================================
+function detectSwingSeries(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const last = c[end]!;
+  const out: Detected[] = [];
+  for (const top of [true, false]) {
+    const p = (top ? highs : lows).slice(-3);
+    if (p.length !== 3) continue;
+    const a = p[0]!;
+    const b = p[1]!;
+    const d = p[2]!;
+    if (d.i - a.i < 15 || end - d.i > 20) continue;
+    const step = atr * 0.25;
+    const stepped = top
+      ? b.price < a.price - step && d.price < b.price - step
+      : b.price > a.price + step && d.price > b.price + step;
+    if (!stepped) continue;
+    // "comparable" rallies: total slide is limited so it is not just a trend
+    if (Math.abs(a.price - d.price) > atr * 6) continue;
+    let ext = top ? Infinity : -Infinity;
+    for (let i = a.i; i <= d.i; i++) {
+      ext = top ? Math.min(ext, c[i]!.low) : Math.max(ext, c[i]!.high);
+    }
+    const confirmed = top ? last.close < ext : last.close > ext;
+    out.push({
+      name: top ? "Three Falling Peaks" : "Three Rising Valleys",
+      bias: top ? "BEARISH" : "BULLISH",
+      status: confirmed ? "CONFIRMED" : "FORMING",
+      lines: [[a, b, d]],
+      touches: p,
+      confirm: confirmed ? "Pattern confirmation candle has closed" : `close ${top ? "below" : "above"} ${price(ext)}`,
+      fail: `close ${top ? "above" : "below"} ${price(a.price)}`,
+    });
+  }
+  return out;
+}
+
