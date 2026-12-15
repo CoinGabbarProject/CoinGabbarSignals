@@ -38,6 +38,9 @@ function detectPatterns(
     pattern: p.name,
     bias: p.bias,
     status: p.status,
+    confirm: p.confirm,
+    fail: p.fail,
+    points: p.touches.length,
     timeframe,
     price: last.close,
     // open time of the last closed candle: the chart rebuilds the same window from it
