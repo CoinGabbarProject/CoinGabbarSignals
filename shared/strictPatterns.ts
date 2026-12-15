@@ -457,7 +457,10 @@ const right = shoulders[2]!;
     const rims = inverse ? lows.slice(-2) : highs.slice(-2);
     if (rims.length !== 2) continue;
 
-    const [left, right] = rims;
+    if (rims.length !== 2) continue;
+
+const left = rims[0]!;
+const right = rims[1]!;
     if (right.i - left.i < 18 || end - right.i > 12) continue;
 
     const centerCandidates = (inverse ? highs : lows).filter(
