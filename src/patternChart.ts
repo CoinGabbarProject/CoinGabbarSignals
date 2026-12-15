@@ -4,137 +4,184 @@ import { detectStrictPatterns } from "../shared/strictPatterns";
 
 type Candle = { timestamp: number; open: number; high: number; low: number; close: number };
 type Formatters = { tick: (time: unknown, type: number) => string; time: (time: unknown) => string };
+type Found = {
+  symbol: string; pattern: string; bias: string; status: string; timeframe: string;
+  price: number; detectedAt: number; confirm?: string; fail?: string; points?: number;
+};
 
-/** Tap a coin in Pattern Scanner to see its chart with the detected pattern. One chart at a time. */
+const CSS = `
+.pc-card{border:1px solid #18314e;border-radius:6px;background:#07182b;margin:8px 0;padding:8px;color:#dbe8f5}
+.pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px}
+.pc-grid>div{min-width:0;font-size:10px;line-height:1.3;font-weight:600;word-break:break-word}
+.pc-grid label{display:block;margin-bottom:1px;color:#71869d;font-size:7.5px;font-weight:500}
+.pc-grid small{color:#71869d;font-weight:500;margin-left:4px}
+.pc-2{grid-column:span 2}.pc-4{grid-column:span 4}
+.pc-up{color:#19df91}.pc-down{color:#ff5266}.pc-flat{color:#8ea3b9}
+.pc-chart{width:100%;height:260px;margin-bottom:8px;border-radius:6px;overflow:hidden}
+.pc-chart table{display:table!important;width:100%!important;min-width:0!important;font-size:inherit!important}
+.pc-chart tbody{display:table-row-group!important}
+.pc-chart tr{display:table-row!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
+.pc-chart td:nth-child(n){display:table-cell!important;padding:0!important;border:0!important}
+.pc-chart td:nth-child(n)::before{content:none!important;display:none!important}
+.pc-verify{margin:0 0 8px;font-size:9px;font-weight:600}
+.pc-btn{width:100%;margin-top:8px;padding:7px 0;border:1px solid #18314e;border-radius:6px;background:transparent;color:#8ea3b9;font-size:10px;font-weight:600;cursor:pointer}
+.pc-empty{padding:16px 0;text-align:center;opacity:.7;font-size:10px}
+html[data-theme=light] .pc-card{background:#f7fafd;border-color:#d9e2ec;color:#142235}
+html[data-theme=light] .pc-grid label,html[data-theme=light] .pc-grid small{color:#5b6b80}
+html[data-theme=light] .pc-up{color:#0a9b62}html[data-theme=light] .pc-down{color:#d6304a}
+html[data-theme=light] .pc-btn{border-color:#d9e2ec;color:#4a5d75}`;
+
+const esc = (v: unknown): string =>
+  String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+const keyOf = (p: Found): string => `${p.symbol}|${p.pattern}|${p.timeframe}`;
+const fmtTime = (ms: number): string =>
+  new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Pattern Scanner cards: same look as Recent Signals (chart on top, data below). One chart open at a time. */
 export function initPatternCharts(
   fetchCandles: (symbol: string, tf: string) => Promise<Candle[]>,
   format: Formatters,
 ): void {
-  let open: { btn: HTMLElement; row: HTMLTableRowElement; chart: IChartApi | null } | null = null;
-
-  const close = (): void => {
-    open?.chart?.remove();
-    open?.row.remove();
-    open = null;
-  };
-
   const style = document.createElement("style");
-  style.textContent =
-    ".pat-chart table{display:table!important;min-width:0!important;width:100%!important}" +
-    ".pat-chart tr{display:table-row!important}.pat-chart td{padding:0!important;border:0!important}";
+  style.textContent = CSS;
   document.head.appendChild(style);
 
-  document.addEventListener("click", async (event) => {
-    const btn = (event.target as HTMLElement).closest<HTMLElement>(".pat-btn");
-    if (!btn) return;
-    const same = open?.btn === btn;
-    close();
-    const tr = btn.closest("tr");
-    if (same || !tr) return;
+  let list: Found[] = [];
+  let box: HTMLElement | null = null;
+  let openKey: string | null | undefined; // undefined = first card, null = all closed
+  let live: { key: string; chart: IChartApi } | null = null;
 
-    const { symbol = "", pattern = "", bias = "", tf = "1H", time = "" } = btn.dataset;
-    const row = document.createElement("tr");
-    const cell = row.insertCell();
-    cell.colSpan = 6;
-    cell.style.padding = "0";
-    const wrap = document.createElement("div");
-    // stays in view even though the table scrolls sideways
-    wrap.className = "pat-chart";
-    wrap.style.cssText = `position:sticky;left:0;width:${tr.closest("table")?.parentElement?.clientWidth ?? 320}px`;
-    const title = document.createElement("div");
-    title.style.cssText = "padding:8px 0;font-weight:700";
-    title.textContent = `${symbol} · ${pattern} · ${tf}: loading…`;
+  const card = (key: string): HTMLElement | null =>
+    [...(box?.querySelectorAll<HTMLElement>(".pc-card") ?? [])].find((c) => c.dataset.key === key) ?? null;
+
+  const closeChart = (): void => {
+    if (!live) return;
+    const c = card(live.key);
+    live.chart.remove();
+    c?.querySelector(".pc-chart")?.remove();
+    c?.querySelector(".pc-verify")?.remove();
+    const b = c?.querySelector(".pc-btn");
+    if (b) b.textContent = "Show chart";
+    live = null;
+  };
+
+  async function openChart(p: Found): Promise<void> {
+    const key = keyOf(p);
+    const el = card(key);
+    if (!el) return;
+    closeChart();
     const host = document.createElement("div");
-    host.style.height = "260px";
-    const info = document.createElement("div");
-    info.style.cssText = "padding:6px 0 10px;white-space:pre-line;line-height:1.6;font-size:12px";
-    wrap.append(title, host, info);
-    cell.appendChild(wrap);
-    tr.after(row);
-    const mine = { btn, row, chart: null as IChartApi | null };
-    open = mine;
+    host.className = "pc-chart";
+    const verify = document.createElement("div");
+    verify.className = "pc-verify";
+    verify.textContent = "Loading chart…";
+    el.prepend(host);
+    host.after(verify);
+    (el.querySelector(".pc-btn") as HTMLElement).textContent = "Hide chart";
 
     let candles: Candle[];
     try {
-      candles = (await fetchCandles(symbol, tf)).slice().sort((a, b) => a.timestamp - b.timestamp);
+      candles = (await fetchCandles(p.symbol, p.timeframe)).slice().sort((a, b) => a.timestamp - b.timestamp);
       if (!candles.length) throw new Error("no candles");
     } catch {
-      title.textContent = `${symbol}: chart data failed to load. Tap the coin twice to retry.`;
+      verify.textContent = "Chart data failed to load. Tap Hide chart, then Show chart to retry.";
       return;
     }
-    if (open !== mine) return; // closed or another coin opened while loading
-    title.textContent = `${symbol} · ${pattern} · ${tf}`;
+    if (!host.isConnected) return; // closed while loading
 
     const light = document.documentElement.dataset.theme === "light";
     const chart = createChart(host, {
       autoSize: true,
-      layout: {
-        background: { color: light ? "#FFFFFF" : "#07182b" },
-        textColor: light ? "#5B6B80" : "#8ea3b9",
-        fontSize: 10,
-      },
-      grid: {
-        vertLines: { color: light ? "#E6EDF5" : "#10243b" },
-        horzLines: { color: light ? "#E6EDF5" : "#10243b" },
-      },
+      layout: { background: { color: light ? "#FFFFFF" : "#07182b" }, textColor: light ? "#5B6B80" : "#8ea3b9", fontSize: 10 },
+      grid: { vertLines: { color: light ? "#E6EDF5" : "#10243b" }, horzLines: { color: light ? "#E6EDF5" : "#10243b" } },
       timeScale: { timeVisible: true, tickMarkFormatter: format.tick },
       localization: { timeFormatter: format.time },
       handleScale: false,
       handleScroll: { vertTouchDrag: false, mouseWheel: false },
     });
-    mine.chart = chart;
+    live = { key, chart };
 
     const sec = (i: number): UTCTimestamp => Math.floor(candles[i]!.timestamp / 1000) as UTCTimestamp;
     const ref = candles[candles.length - 1]!.close;
     const precision = Math.min(12, Math.max(2, Math.ceil(-Math.log10(ref)) + 3));
     const series = chart.addSeries(CandlestickSeries, {
       priceFormat: { type: "price", precision, minMove: Math.pow(10, -precision) },
-      upColor: "#3be39a",
-      downColor: "#ff5c7c",
-      wickUpColor: "#3be39a",
-      wickDownColor: "#ff5c7c",
-      borderVisible: false,
+      upColor: "#3be39a", downColor: "#ff5c7c", wickUpColor: "#3be39a", wickDownColor: "#ff5c7c", borderVisible: false,
     });
     series.setData(candles.map((c, i) => ({ time: sec(i), open: c.open, high: c.high, low: c.low, close: c.close })));
 
     // same closed candles the server scanned, checked with the same rules
-    const scanned = Number(time);
-    const used = candles.filter((c) => c.timestamp <= scanned);
-    const found = detectStrictPatterns(used).find((p) => p.name === pattern);
+    const used = candles.filter((c) => c.timestamp <= p.detectedAt);
+    const found = detectStrictPatterns(used).find((d) => d.name === p.pattern);
     let first = used.length - 45;
 
     if (!found) {
-      title.textContent += " · NOT VERIFIED";
-      info.textContent = "This pattern does not pass the strict rules on the candle data. Do not rely on it.";
+      verify.textContent = "✖ NOT VERIFIED: this pattern does not pass the strict rules on the chart data. Do not rely on it.";
+      verify.style.color = "#ff5266";
     } else {
-      const color = bias === "BULLISH" ? "#0f9f66" : bias === "BEARISH" ? "#e0405f" : "#7c5cff";
+      const color = p.bias === "BULLISH" ? "#0f9f66" : p.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
       for (const points of found.lines) {
-        const s = chart.addSeries(LineSeries, {
-          color,
-          lineWidth: 2,
-          priceLineVisible: false,
-          lastValueVisible: false,
-          crosshairMarkerVisible: false,
-        });
-        s.setData(points.map((p) => ({ time: sec(p.i), value: p.price })));
+        const s = chart.addSeries(LineSeries, { color, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        s.setData(points.map((x) => ({ time: sec(x.i), value: x.price })));
       }
-      // numbered dots on the exact candles that make the pattern
-      createSeriesMarkers(series, found.touches.map((p, k) => ({
-        time: sec(p.i),
-        position: p.price >= (candles[p.i]!.high + candles[p.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
+      createSeriesMarkers(series, found.touches.map((x, k) => ({
+        time: sec(x.i),
+        position: x.price >= (candles[x.i]!.high + candles[x.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
         shape: "circle" as const,
         color,
         text: String(k + 1),
       })));
-      first = Math.min(first, ...found.touches.map((p) => p.i - 5), ...found.lines.flat().map((p) => p.i - 5));
-      info.textContent = [
-        `Status: ${found.status === "CONFIRMED" ? "CONFIRMED" : "FORMING (not confirmed yet)"}`,
-        `${found.status === "CONFIRMED" ? "Confirmation" : "Confirms on"}: ${found.confirm}`,
-        `Invalid on: ${found.fail}`,
-        `Points marked on chart: ${found.touches.length}`,
-      ].join("\n");
+      first = Math.min(first, ...found.touches.map((x) => x.i - 5), ...found.lines.flat().map((x) => x.i - 5));
+      verify.textContent = `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
+      verify.style.color = "#19df91";
     }
-
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + 2 });
+  }
+
+  function render(container: HTMLElement, items: Found[]): void {
+    closeChart();
+    box = container;
+    list = items;
+    if (!items.length) {
+      container.innerHTML = '<div class="pc-empty">No matching patterns found.</div>';
+      return;
+    }
+    container.innerHTML = items.map((p) => {
+      const cls = p.bias === "BULLISH" ? "pc-up" : p.bias === "BEARISH" ? "pc-down" : "pc-flat";
+      const n = Number(p.price);
+      const dec = n > 0 && n < 1 ? Math.min(12, Math.ceil(-Math.log10(n)) + 3) : 4;
+      return `<div class="pc-card" data-key="${esc(keyOf(p))}"><div class="pc-grid">
+        <div class="pc-2"><label>Pair</label>${esc(p.symbol.replace(/USDT$/, "/USDT"))}<small>${esc(p.timeframe)}</small></div>
+        <div class="${cls}"><label>Direction</label>${esc(p.bias)}</div>
+        <div><label>Status</label>${esc(p.status === "CONFIRMED" ? "Confirmed" : "Forming")}</div>
+        <div class="pc-2"><label>Pattern</label>${esc(p.pattern)}</div>
+        <div class="pc-2"><label>Price</label>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
+        <div class="pc-2"><label>${p.status === "CONFIRMED" ? "Confirmed by" : "Confirms on"}</label>${esc(p.confirm ?? "—")}</div>
+        <div class="pc-2"><label>Invalid on</label>${esc(p.fail ?? "—")}</div>
+        <div class="pc-2"><label>Pattern points</label>${p.points ?? "—"}</div>
+        <div class="pc-2"><label>Candle</label>${esc(fmtTime(Number(p.detectedAt)))}</div>
+      </div><button type="button" class="pc-btn">Show chart</button></div>`;
+    }).join("");
+    const key = openKey === undefined ? keyOf(items[0]!) : openKey;
+    const target = items.find((p) => keyOf(p) === key);
+    if (target) void openChart(target);
+  }
+
+  document.addEventListener("click", (event) => {
+    const btn = (event.target as HTMLElement).closest<HTMLElement>(".pc-btn");
+    const el = btn?.closest<HTMLElement>(".pc-card");
+    if (!btn || !el) return;
+    const key = el.dataset.key ?? "";
+    if (live?.key === key) {
+      openKey = null;
+      closeChart();
+    } else {
+      openKey = key;
+      const p = list.find((x) => keyOf(x) === key);
+      if (p) void openChart(p);
+    }
   });
+
+  (window as unknown as { CGSRenderPatterns: typeof render }).CGSRenderPatterns = render;
 }
