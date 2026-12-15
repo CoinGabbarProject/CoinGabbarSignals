@@ -6,6 +6,19 @@ import type { MarketData } from "./marketData.js";
 import { tgSend, usd } from "./tracker.js";
 import type { TgResult } from "./tracker.js";
 
+// Pattern alerts to Telegram. Uses the same TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID as the signal alerts.
+//
+// Render env (all optional except the first):
+//   PATTERN_ALERTS_ENABLED=true          turn the feature on
+//   PATTERN_ALERT_TIMEFRAMES=1H,4H,1D    which timeframes to scan (5m,15m,30m,1H,4H,1D)
+//   PATTERN_ALERT_STATUS=CONFIRMED,FORMING
+//   PATTERN_ALERT_EXCLUDE=Doji,Inside Bar,Outside Bar,Narrow Range 7 (NR7)
+//   PATTERN_ALERT_CANDLES=true           single / multi candle patterns (sent only when CONFIRMED)
+//   PATTERN_ALERT_INTERVAL_MS=300000     scan every 5 minutes
+//   PATTERN_ALERT_MAX_PER_RUN=8          cap per scan, the rest follows on the next scan
+//   PATTERN_ALERT_ONE_PER_COIN=true      one alert per coin, the highest priority pattern wins
+//   PATTERN_ALERT_TZ=Asia/Kolkata        time zone for the time shown in the message
+
 type Status = "CONFIRMED" | "FORMING";
 
 export type PatternAlertConfig = {
@@ -16,10 +29,35 @@ export type PatternAlertConfig = {
   exclude: string[];
   candlePatterns: boolean;
   maxPerRun: number;
+  onePerCoin: boolean;
+  timeZone: string;
 };
 
 const ALL_TF: readonly Timeframe[] = ["5m", "15m", "30m", "1H", "4H", "1D"];
 const TF_WEIGHT: Record<string, number> = { "1D": 6, "4H": 5, "1H": 4, "30m": 3, "15m": 2, "5m": 1 };
+const TF_MS: Record<string, number> = { "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1H": 3_600_000, "4H": 14_400_000, "1D": 86_400_000 };
+
+/** Higher = more important. Reversal structures first, then continuation shapes, then ranges, then candles. */
+const PRIORITY: Record<string, number> = {
+  "head & shoulders": 100, "inverse head & shoulders": 100,
+  "triple top": 95, "triple bottom": 95,
+  "double top": 90, "double bottom": 90,
+  "cup & handle": 90, "inverted cup & handle": 90,
+  "ascending triangle": 85, "descending triangle": 85, "rising wedge": 85, "falling wedge": 85,
+  "bull flag": 80, "bear flag": 80, "bull pennant": 80, "bear pennant": 80,
+  "symmetrical triangle": 75, "broadening formation": 70,
+  "1-2-3 bullish reversal": 60, "1-2-3 bearish reversal": 60,
+  "three falling peaks": 58, "three rising valleys": 58,
+  "ascending channel": 55, "descending channel": 55, "rectangle / trading range": 55,
+  "morning star": 50, "evening star": 50, "three white soldiers": 50, "three black crows": 50,
+  "bullish engulfing": 45, "bearish engulfing": 45,
+};
+export const patternPriority = (name: string): number => PRIORITY[name.toLowerCase()] ?? 30;
+const stars = (score: number): string => (score >= 85 ? "⭐⭐⭐ High priority" : score >= 60 ? "⭐⭐ Medium priority" : "⭐ Low priority");
+
+const validZone = (tz: string): string => {
+  try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); return tz; } catch { return "UTC"; }
+};
 
 const list = (raw: string | undefined, fallback: string): string[] =>
   (raw && raw.trim() ? raw : fallback).split(",").map((s) => s.trim()).filter(Boolean);
@@ -39,6 +77,8 @@ export function loadPatternAlertConfig(env: NodeJS.ProcessEnv = process.env): Pa
     exclude: list(env.PATTERN_ALERT_EXCLUDE, "Doji,Inside Bar,Outside Bar,Narrow Range 7 (NR7)").map((s) => s.toLowerCase()),
     candlePatterns: (env.PATTERN_ALERT_CANDLES ?? "true").toLowerCase() !== "false",
     maxPerRun: n(env.PATTERN_ALERT_MAX_PER_RUN, 8, 1, 50),
+    onePerCoin: (env.PATTERN_ALERT_ONE_PER_COIN ?? "true").toLowerCase() !== "false",
+    timeZone: validZone((env.PATTERN_ALERT_TZ || "Asia/Kolkata").trim()),
   };
 }
 
@@ -61,19 +101,58 @@ export function patternKey(symbol: string, tf: string, p: Detected, candles: Can
 
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const NUM = /\d[\d,]*(?:\.\d+)?(?:e-?\d+)?/g;
+/** "close above 111.2" -> "close above $111.2" */
+export const withDollar = (s: string): string => s.replace(NUM, (m) => { const n = Number(m.replace(/,/g, "")); return Number.isFinite(n) ? usd(n) : m; });
 
-export function formatPatternAlert(symbol: string, tf: string, p: Detected, lastPrice: number): string {
+const tzLabel = (tz: string): string => (tz === "Asia/Kolkata" ? "IST" : tz === "UTC" ? "UTC" : tz);
+export function formatTime(ms: number, tz: string, withClock = true): string {
+  try {
+    const d = new Date(ms);
+    const date = new Intl.DateTimeFormat("en-GB", { timeZone: tz, day: "2-digit", month: "short", year: "numeric" }).format(d);
+    if (!withClock) return date;
+    const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).format(d);
+    return `${date}, ${time} ${tzLabel(tz)}`;
+  } catch {
+    return new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+  }
+}
+
+export type PatternTimes = { detected: number; start?: number };
+
+export function formatPatternAlert(symbol: string, tf: string, p: Detected, lastPrice: number, times?: PatternTimes, tz = "Asia/Kolkata"): string {
   const dot = p.bias === "BULLISH" ? "🟢" : p.bias === "BEARISH" ? "🔴" : "⚪";
-  const state = p.status === "CONFIRMED" ? "✅ CONFIRMED" : "⏳ FORMING";
-  return [
-    `${dot} <b>${esc(symbol.replace(/USDT$/, ""))}/USDT</b> · ${esc(tf)}`,
-    `📐 <b>${esc(p.name)}</b> · ${p.bias}`,
-    state,
-    `Price: ${usd(lastPrice)}`,
-    `${p.status === "CONFIRMED" ? "Confirmed" : "Confirms on"}: ${esc(cap(p.confirm))}`,
-    `Fails if: ${esc(cap(p.fail))}`,
-    "Pattern alert only, not a trade signal.",
-  ].join("\n");
+  const biasIcon = p.bias === "BULLISH" ? "📈" : p.bias === "BEARISH" ? "📉" : "↔️";
+  const done = p.status === "CONFIRMED";
+  const trigger = /candle has closed/i.test(p.confirm) ? "Confirmation candle closed" : cap(withDollar(p.confirm));
+  const line = "━━━━━━━━━━━━━━━";
+  const out = [
+    `${dot} <b>${esc(symbol.replace(/USDT$/, ""))}/USDT</b>  ·  <b>${esc(tf)}</b>`,
+    line,
+    `📐 <b>${esc(p.name)}</b>`,
+    `${biasIcon} <b>${p.bias}</b>  ·  ${done ? "✅ <b>CONFIRMED</b>" : "⏳ <b>FORMING</b>"}`,
+    stars(patternPriority(p.name)),
+    "",
+    `💰 Price: <code>${usd(lastPrice)}</code>`,
+    `🎯 ${done ? "Confirmed" : "Confirms on"}: ${esc(trigger)}`,
+    `🛑 Fails if: ${esc(cap(withDollar(p.fail)))}`,
+  ];
+  if (times) {
+    out.push("");
+    out.push(`🕒 Detected: ${formatTime(times.detected, tz)}`);
+    if (times.start !== undefined && times.start < times.detected - (TF_MS[tf] ?? 0)) out.push(`📅 Started: ${formatTime(times.start, tz, false)}`);
+  }
+  out.push(line, "<i>Pattern alert only, not a trade signal.</i>");
+  return out.join("\n");
+}
+
+type Rankable = { tf: string; p: Detected };
+/** Negative = a comes first. Confirmed beats forming, then pattern priority, then higher timeframe, then more touch points. */
+export function compareCandidates(a: Rankable, b: Rankable): number {
+  return Number(b.p.status === "CONFIRMED") - Number(a.p.status === "CONFIRMED") ||
+    patternPriority(b.p.name) - patternPriority(a.p.name) ||
+    (TF_WEIGHT[b.tf] ?? 0) - (TF_WEIGHT[a.tf] ?? 0) ||
+    b.p.touches.length - a.p.touches.length;
 }
 
 /** Remembers which alerts were already delivered, so a restart or the next scan never repeats them. */
@@ -97,7 +176,7 @@ export class MongoPatternSeen implements PatternSeen {
   async add(key: string): Promise<void> { await this.col.updateOne({ _id: key }, { $setOnInsert: { at: new Date() } }, { upsert: true }); }
 }
 
-type Candidate = { symbol: string; tf: Timeframe; p: Detected; key: string; price: number };
+type Candidate = { symbol: string; tf: Timeframe; p: Detected; key: string; price: number; times: PatternTimes };
 type Log = { info: (m: string) => void; warn: (m: string) => void; error: (m: string) => void };
 
 export interface PatternAlertDeps {
@@ -106,6 +185,8 @@ export interface PatternAlertDeps {
   send?: (text: string) => Promise<TgResult>;
   now?: () => number;
   log?: Log;
+  /** Test hook: replaces the real pattern detector. */
+  detect?: (candles: Candle[]) => Detected[];
 }
 
 export class PatternAlertService {
@@ -151,9 +232,14 @@ export class PatternAlertService {
             const candles = await this.deps.market.getCandles(symbol, tf, 100, this.now());   // closed candles only
             const last = candles[candles.length - 1];
             if (!last) return [] as Candidate[];
-            return detectStrictPatterns(candles)
+            return (this.deps.detect ?? detectStrictPatterns)(candles)
               .filter((p) => isImportant(p, this.cfg))
-              .map((p) => ({ symbol, tf, p, key: patternKey(symbol, tf, p, candles), price: last.close }));
+              .map((p) => {
+                const first = p.touches.length ? Math.min(...p.touches.map((t) => t.i)) : -1;
+                const start = isCandlePattern(p) ? undefined : candles[first]?.timestamp;
+                const times: PatternTimes = { detected: last.timestamp + (TF_MS[tf] ?? 0), ...(start !== undefined ? { start } : {}) };
+                return { symbol, tf, p, key: patternKey(symbol, tf, p, candles), price: last.close, times };
+              });
           }));
           settled.forEach((r, k) => {
             if (r.status === "fulfilled") candidates.push(...r.value);
@@ -161,18 +247,25 @@ export class PatternAlertService {
           });
         }
       }
-      result.found = candidates.length;
+      // One alert per coin: the best pattern across all timeframes wins. Picked BEFORE the seen-check,
+      // so a weaker pattern never gets sent just because the winner was already delivered.
+      let pool = candidates;
+      if (this.cfg.onePerCoin) {
+        const best = new Map<string, Candidate>();
+        for (const c of candidates) {
+          const cur = best.get(c.symbol);
+          if (!cur || compareCandidates(c, cur) < 0) best.set(c.symbol, c);
+        }
+        pool = [...best.values()];
+      }
+      result.found = pool.length;
 
       const fresh: Candidate[] = [];
-      for (const c of candidates) if (!(await this.isSeen(c.key))) fresh.push(c);
-      // Confirmed first, then the higher timeframe, then by symbol name
-      fresh.sort((a, b) =>
-        Number(b.p.status === "CONFIRMED") - Number(a.p.status === "CONFIRMED") ||
-        (TF_WEIGHT[b.tf] ?? 0) - (TF_WEIGHT[a.tf] ?? 0) ||
-        a.symbol.localeCompare(b.symbol));
+      for (const c of pool) if (!(await this.isSeen(c.key))) fresh.push(c);
+      fresh.sort((a, b) => compareCandidates(a, b) || a.symbol.localeCompare(b.symbol));
 
       for (const c of fresh.slice(0, this.cfg.maxPerRun)) {
-        const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price));
+        const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone));
         if (r === "sent") { await this.markSeen(c.key); result.sent++; }
         else if (r === "off") break;
         else result.failed++;                       // not marked, so the next scan tries again
