@@ -39,8 +39,12 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
   }
 
   const found: Detected[] = [];
-  const shape = trendShape(c, swingHighs, swingLows, atr);
+    const shape = trendShape(c, swingHighs, swingLows, atr);
   if (shape) found.push(shape);
+
+  // Additional classical price patterns
+  found.push(...detectClassicalPatterns(c, swingHighs, swingLows, atr));
+
   for (const top of [true, false]) {
     const d = doublePattern(c, top ? swingHighs : swingLows, top, atr);
     if (d) found.push(d);
