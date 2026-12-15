@@ -548,39 +548,7 @@ function detectClassicalPatterns(
     );
   }
 
-  // --------------------------------------------------
-  // BROADENING FORMATION
-  // Expanding swing highs and expanding swing lows.
-  // --------------------------------------------------
-  if (highs.length >= 3 && lows.length >= 3) {
-    const recentHighs = highs.slice(-3);
-    const recentLows = lows.slice(-3);
 
-    const higherHighs =
-      recentHighs[1]!.price > recentHighs[0]!.price &&
-      recentHighs[2]!.price > recentHighs[1]!.price;
-
-    const lowerLows =
-      recentLows[1]!.price < recentLows[0]!.price &&
-      recentLows[2]!.price < recentLows[1]!.price;
-
-    const highSpan =
-      recentHighs[2]!.price - recentHighs[0]!.price;
-    const lowSpan =
-      recentLows[0]!.price - recentLows[2]!.price;
-
-    if (higherHighs && lowerLows &&
-        highSpan >= atr && lowSpan >= atr) {
-      add(
-        "Broadening Formation",
-        "NEUTRAL",
-        [...recentHighs, ...recentLows].sort((a, b) => a.i - b.i),
-        (recentHighs[2]!.price + recentLows[2]!.price) / 2,
-        false,
-        recentLows[2]!.price
-      );
-    }
-  }
 
   return out;
 }
