@@ -55,6 +55,18 @@ if (config.scan.enabled) {
   console.log("[engine] auto-scan disabled (set AUTO_SCAN_ENABLED=true to enable)");
 }
 
+const patternCfg = loadPatternAlertConfig();
+let patternAlerts: PatternAlertService | null = null;
+if (patternCfg.enabled) {
+  const seen = new MongoPatternSeen(db);
+  await seen.ensureIndexes();
+  patternAlerts = new PatternAlertService({ market: createMarketData(undefined, true), seen }, patternCfg, config.scan.symbols);
+  patternAlerts.start();
+  console.log(`[patterns] Telegram alerts every ${Math.round(patternCfg.intervalMs / 1000)}s: ${patternCfg.timeframes.join(",")} ${patternCfg.statuses.join(",")}`);
+} else {
+  console.log("[patterns] Telegram alerts disabled (set PATTERN_ALERTS_ENABLED=true to enable)");
+}
+
 const server = createApp(config, { engine, store, settings, presets }).listen(config.port, config.host, () => {
   console.log(
     `[coingabbarsignals] ${config.appEnv} • http://${config.host}:${config.port}`
