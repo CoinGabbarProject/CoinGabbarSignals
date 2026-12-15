@@ -523,7 +523,9 @@ const right = rims[1]!;
 
     if (pivots.length !== 3) continue;
 
-    const [left, middle, right] = pivots;
+        const left = pivots[0]!;
+    const middle = pivots[1]!;
+    const right = pivots[2]!;
     if (middle.i <= left.i || right.i <= middle.i) continue;
     if (right.i - left.i < 18 || end - right.i > 12) continue;
 
