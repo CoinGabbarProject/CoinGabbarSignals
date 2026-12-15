@@ -446,7 +446,61 @@ function detectClassicalPatterns(
   }
 
   // --------------------------------------------------
+    // --------------------------------------------------
   // CUP & HANDLE / INVERTED CUP & HANDLE
+  // --------------------------------------------------
+  for (const inverse of [false, true]) {
+    const rims = inverse ? lows.slice(-2) : highs.slice(-2);
+    if (rims.length !== 2) continue;
+
+    const [left, right] = rims;
+    if (right.i - left.i < 18 || end - right.i > 12) continue;
+
+    const centerCandidates = (inverse ? highs : lows).filter(
+      x => x.i > left.i && x.i < right.i
+    );
+    if (!centerCandidates.length) continue;
+
+    const middle = inverse
+      ? centerCandidates.reduce((a, b) => a.price > b.price ? a : b)
+      : centerCandidates.reduce((a, b) => a.price < b.price ? a : b);
+
+    const rimDifference = Math.abs(left.price - right.price);
+    const depth = inverse
+      ? middle.price - Math.max(left.price, right.price)
+      : Math.min(left.price, right.price) - middle.price;
+
+    if (rimDifference > atr * 1.25 || depth < atr * 2) continue;
+
+    const handle = c.slice(right.i, end + 1);
+    if (handle.length < 3) continue;
+
+    const handleExtreme = inverse
+      ? Math.max(...handle.map(x => x.high))
+      : Math.min(...handle.map(x => x.low));
+
+    const handleSize = inverse
+      ? handleExtreme - right.price
+      : right.price - handleExtreme;
+
+    if (handleSize < 0 || handleSize > depth * 0.5) continue;
+
+    const trigger = (left.price + right.price) / 2;
+    const confirmed = inverse
+      ? last.close < trigger
+      : last.close > trigger;
+
+    add(
+      inverse ? "Inverted Cup & Handle" : "Cup & Handle",
+      inverse ? "BEARISH" : "BULLISH",
+      [left, middle, right],
+      trigger,
+      confirmed,
+      inverse
+        ? handleExtreme + atr * 0.2
+        : handleExtreme - atr * 0.2
+    );
+  }
   // --------------------------------------------------
   for (const inverse of [false, true]) {
     const main = inverse ? highs : lows;
