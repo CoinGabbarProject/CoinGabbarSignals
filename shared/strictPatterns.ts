@@ -520,17 +520,7 @@ const right = shoulders[2]!;
   return out;
 }
 
-          inverse
-        ? handleExtreme + atr * 0.2
-        : handleExtreme - atr * 0.2
-    );
-  }
-
-  return out;
-}
-
-
-function doublePattern(
+          
 
 function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): Detected | null {
   const end = c.length - 1;
