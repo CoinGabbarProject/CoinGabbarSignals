@@ -520,54 +520,17 @@ const right = shoulders[2]!;
   return out;
 }
 
-    if (pivots.length !== 3) continue;
-
-        const left = pivots[0]!;
-    const middle = pivots[1]!;
-    const right = pivots[2]!;
-    if (middle.i <= left.i || right.i <= middle.i) continue;
-    if (right.i - left.i < 18 || end - right.i > 12) continue;
-
-    const rimDifference = Math.abs(left.price - right.price);
-    const depth = inverse
-      ? middle.price - Math.max(left.price, right.price)
-      : Math.min(left.price, right.price) - middle.price;
-
-    if (rimDifference > atr * 1.25 || depth < atr * 2) continue;
-
-    const handleStart = right.i;
-    const handle = c.slice(handleStart, end + 1);
-    if (handle.length < 3) continue;
-
-    const handleExtreme = inverse
-      ? Math.max(...handle.map(x => x.high))
-      : Math.min(...handle.map(x => x.low));
-
-    const handleSize = inverse
-      ? handleExtreme - right.price
-      : right.price - handleExtreme;
-
-    if (handleSize > depth * 0.5) continue;
-
-    const trigger = (left.price + right.price) / 2;
-    const confirmed = inverse
-      ? last.close < trigger
-      : last.close > trigger;
-
-    add(
-      inverse ? "Inverted Cup & Handle" : "Cup & Handle",
-      inverse ? "BEARISH" : "BULLISH",
-      [left, middle, right],
-      trigger,
-      confirmed,
-      
+          inverse
+        ? handleExtreme + atr * 0.2
+        : handleExtreme - atr * 0.2
+    );
   }
-
-
 
   return out;
 }
 
+
+function doublePattern(
 
 function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): Detected | null {
   const end = c.length - 1;
