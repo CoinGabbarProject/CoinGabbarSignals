@@ -8535,7 +8535,7 @@ X.badge = badge; X.notes = notes;
 
     try {
       const response = await fetch(
-        API + "/patterns?timeframe=" + encodeURIComponent(tf.value)
+        API + "/patterns?timeframe=" + encodeURIComponent(tf.value === "ALL" ? "1H" : tf.value)
       );
 
       if (!response.ok) {
