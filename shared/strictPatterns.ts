@@ -517,9 +517,7 @@ const right = rims[1]!;
     );
   }
   // --------------------------------------------------
-  for (const inverse of [false, true]) {
-    const main = inverse ? highs : lows;
-    const pivots = main.slice(-3);
+
 
     if (pivots.length !== 3) continue;
 
