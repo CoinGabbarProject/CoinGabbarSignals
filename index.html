@@ -8617,7 +8617,7 @@ X.badge = badge; X.notes = notes;
 
       status.textContent =
         "Scan complete · " + patterns.length +
-        " patterns detected · " + result.scanned + " coins scanned.";
+        " patterns detected · " + result.scanned + " coins scanned · updated " + new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) + " IST · auto-refresh every 15 min.";
 
     } catch (error) {
       console.error("Pattern scanner:", error);
