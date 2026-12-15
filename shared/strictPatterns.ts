@@ -49,8 +49,10 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
     const d = doublePattern(c, top ? swingHighs : swingLows, top, atr);
     if (d) found.push(d);
   }
-  const e = engulfing(c, atr);
+    const e = engulfing(c, atr);
   if (e) found.push(e);
+  found.push(...detectBarPatterns(c, atr));
+  found.push(...detectSwingSeries(c, swingHighs, swingLows, atr));
 
   const shift = (p: Pt): Pt => ({ i: p.i + offset, price: p.price });
   return found.map((f) => ({ ...f, lines: f.lines.map((l) => l.map(shift)), touches: f.touches.map(shift) }));
