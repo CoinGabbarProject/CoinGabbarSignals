@@ -259,7 +259,14 @@ export function initPatternCharts(
     const ohlc = document.createElement("div");
     ohlc.style.cssText = "font-size:9px;font-weight:600";
     tag.append(ohlc);
-    host.append(tag);
+        host.append(tag);
+    // live Indian time, updated every second
+    const clock = document.createElement("div");
+    clock.style.cssText = "font-size:9px;font-weight:700";
+    tag.append(clock);
+    const tick = (): void => { clock.textContent = `🕒 Now: ${fmtTime(Date.now())}`; };
+    tick();
+    const timer = setInterval(() => { if (host.isConnected) tick(); else clearInterval(timer); }, 1000);
     const num = (v: number): string => String(Number(v.toPrecision(6)));
     const showCandle = (time?: unknown): void => {
       const c = candles.find((_, i) => sec(i) === time) ?? candles[candles.length - 1]!;
