@@ -91,10 +91,74 @@ function bestLine(c: PCandle[], swings: Pt[], dir: 1 | -1, atr: number): Line | 
   return best;
 }
 
+/**
+ * bestLine() fixes the pattern (where it starts, which side it breaks) from two swing points, which is
+ * too noisy to tell a wedge from a channel. This refits the same boundary through ALL swing points since
+ * the anchor (least squares for the slope), then shifts it outward so no swing point sits beyond the line.
+ * Slope and width now come from the whole pattern, not from two candles.
+ */
+function refineLine(c: PCandle[], swings: Pt[], base: Line, atr: number): Line | null {
+  const end = c.length - 1;
+  const pts = swings.filter((p) => p.i >= base.a.i && (base.breakAt === null || p.i < base.breakAt));
+  if (pts.length < 3) return base;
+  const n = pts.length;
+  const mx = pts.reduce((s, p) => s + p.i, 0) / n;
+  const my = pts.reduce((s, p) => s + p.price, 0) / n;
+  const sxx = pts.reduce((s, p) => s + (p.i - mx) * (p.i - mx), 0);
+  if (sxx === 0) return base;
+  const slope = pts.reduce((s, p) => s + (p.i - mx) * (p.price - my), 0) / sxx;
+  const offsets = pts.map((p) => p.price - slope * p.i);
+  const b = base.dir === 1 ? Math.max(...offsets) : Math.min(...offsets);
+  const val = (i: number): number => b + slope * i;
+
+  let breakAt: number | null = null;
+  for (let i = base.a.i; i <= end; i++) {
+    if ((c[i]!.close - val(i)) * base.dir > atr * 0.25) { breakAt = i; break; }
+  }
+  if (breakAt !== null && end - breakAt > 4) return null; // broken long ago
+  const touches = pts.filter((p) => p.i < (breakAt ?? end + 1) && Math.abs(p.price - val(p.i)) <= atr * 0.45);
+  if (touches.length < 2) return base;
+  const first = touches[0]!;
+  return { a: { i: first.i, price: val(first.i) }, slope, touches, breakAt, dir: base.dir, center: my - slope * mx };
+}
+
+/**
+ * Second opinion for wedge vs channel, from the swings themselves (not from the fitted lines).
+ * Detrends the swings by the common slope, then compares the average leg size in the second half of the
+ * pattern with the first half. Wedge: legs shrink (well below 1). Channel: legs stay about the same.
+ * Returns null when there are too few legs to say anything.
+ */
+function legShrink(highs: Pt[], lows: Pt[], from: number, drift: number): number | null {
+  const all = [
+    ...highs.filter((p) => p.i >= from).map((p) => ({ ...p, top: true })),
+    ...lows.filter((p) => p.i >= from).map((p) => ({ ...p, top: false })),
+  ].sort((a, b) => a.i - b.i);
+  const seq: { i: number; price: number; top: boolean }[] = [];
+  for (const p of all) {
+    const prev = seq[seq.length - 1];
+    if (prev && prev.top === p.top) { if (p.top ? p.price > prev.price : p.price < prev.price) seq[seq.length - 1] = p; }
+    else seq.push(p);
+  }
+  const legs: number[] = [];
+  for (let k = 1; k < seq.length; k++) {
+    const a = seq[k - 1]!;
+    const b = seq[k]!;
+    legs.push(Math.abs((a.price - drift * a.i) - (b.price - drift * b.i)));
+  }
+  if (legs.length < 4) return null;
+  const half = Math.floor(legs.length / 2);
+  const mean = (x: number[]): number => x.reduce((s, v) => s + v, 0) / x.length;
+  const first = mean(legs.slice(0, half));
+  return first > 0 ? mean(legs.slice(legs.length - half)) / first : null;
+}
+
 function trendShape(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detected | null {
   const end = c.length - 1;
-  const up = bestLine(c, highs, 1, atr);
-  const dn = bestLine(c, lows, -1, atr);
+    const up0 = bestLine(c, highs, 1, atr);
+  const dn0 = bestLine(c, lows, -1, atr);
+  if (!up0 || !dn0) return null;
+  const up = refineLine(c, highs, up0, atr);
+  const dn = refineLine(c, lows, dn0, atr);
   if (!up || !dn) return null;
   if (up.touches.length + dn.touches.length < 5) return null; // at least 3 + 2 touches
 
@@ -109,9 +173,16 @@ function trendShape(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detecte
   const dirOf = (s: number): -1 | 0 | 1 => (s * 20 > atr ? 1 : s * 20 < -atr ? -1 : 0);
   const u = dirOf(up.slope);
   const d = dirOf(dn.slope);
-  const ratio = endWidth / startWidth;
-  const narrowing = ratio < 0.7;
-  const parallel = ratio > 0.8 && ratio < 1.25;
+    // Wedge or channel is decided on the CENTRE fit of the swing points. The drawn boundary is pushed out to the
+  // wicks, which adds the same width at both ends and makes every wedge look more like a channel.
+  const centreStart = (up.center + up.slope * start) - (dn.center + dn.slope * start);
+  const centreEnd = (up.center + up.slope * end) - (dn.center + dn.slope * end);
+  if (centreStart <= 0 || centreEnd <= 0) return null;
+  const ratio = centreEnd / centreStart;
+  const shrink = legShrink(highs, lows, start, (up.slope + dn.slope) / 2);
+  // Both measurements must agree before a shape is named. 0.65 to 0.90 is neither a wedge nor a channel: no label rather than a wrong one.
+  const narrowing = ratio < 0.65 && (shrink === null || shrink < 0.85);
+  const parallel = ratio >= 0.9 && ratio <= 1.2 && (shrink === null || shrink > 0.9);
 
   let name: string;
   let expect: -1 | 0 | 1 = 0; // side the breakout should happen on
