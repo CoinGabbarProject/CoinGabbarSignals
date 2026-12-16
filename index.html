@@ -1701,22 +1701,60 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
             <button class="mini-action primary" id="pattern-refresh">↻ Scan Now</button>
           </div>
 
-          <div id="pattern-summary" class="analysis-grid">
-            <select class="tin" id="pattern-tf" style="flex:1">
-              <option value="ALL" selected>All Timeframes</option>
-              <option value="15m">15 Minutes</option>
-              <option value="30m">30 Minutes</option>
-              <option value="1H">1 Hour</option>
-              <option value="4H">4 Hours</option>
-              <option value="1D">1 Day</option>
-            </select>
+          
+<div class="pc-toolbar">
+  <div class="pc-filter">
+    <label for="pattern-tf">TIMEFRAME</label>
+    <select class="tin" id="pattern-tf">
+      <option value="ALL" selected>All Timeframes</option>
+      <option value="15m">15 Minutes</option>
+      <option value="30m">30 Minutes</option>
+      <option value="1H">1 Hour</option>
+      <option value="4H">4 Hours</option>
+      <option value="1D">1 Day</option>
+    </select>
+  </div>
 
-            <select class="tin" id="pattern-bias" style="flex:1">
-              <option value="ALL">All Patterns</option>
-              <option value="BULLISH">Bullish</option>
-              <option value="BEARISH">Bearish</option>
-            </select>
-          </div>
+  <div class="pc-filter">
+    <label for="pattern-bias">DIRECTION</label>
+    <select class="tin" id="pattern-bias">
+      <option value="ALL">All Directions</option>
+      <option value="BULLISH">Bullish</option>
+      <option value="BEARISH">Bearish</option>
+      <option value="NEUTRAL">Neutral</option>
+    </select>
+  </div>
+
+  <div class="pc-filter">
+    <label for="pattern-group">PATTERN CATEGORY</label>
+    <select class="tin" id="pattern-group">
+      <option value="ALL">All Categories</option>
+      <option value="REVERSAL">Reversal</option>
+      <option value="CONTINUATION">Continuation</option>
+      <option value="CONSOLIDATION">Consolidation</option>
+    </select>
+  </div>
+
+  <div class="pc-filter">
+    <label for="pattern-status">CONFIRMATION</label>
+    <select class="tin" id="pattern-status">
+      <option value="ALL">All Statuses</option>
+      <option value="CONFIRMED">Confirmed</option>
+      <option value="FORMING">Forming</option>
+    </select>
+  </div>
+
+  <div class="pc-filter pc-search">
+    <label for="pattern-search">SEARCH COIN OR PATTERN</label>
+    <input
+      class="tin"
+      id="pattern-search"
+      type="search"
+      placeholder="BTC, ETH, Double Bottom..."
+    >
+  </div>
+</div>
+
 
           <div id="pattern-summary" class="analysis-grid">
             <div class="mini-row">
