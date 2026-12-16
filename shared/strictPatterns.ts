@@ -964,9 +964,8 @@ function detectExpansionPatterns(
 
   return out;
 }
- (parabola fit on the last 40 closes)
 // ======================================================================
-// ROUNDING TOP / ROUNDING BOTTOM
+// ROUNDING TOP / ROUNDING BOTTOM (parabola fit on the last 40 closes)
 // ======================================================================
 function detectRounding(c: PCandle[], atr: number): Detected[] {
   const n = 40;
