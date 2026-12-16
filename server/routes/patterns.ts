@@ -6,7 +6,7 @@ import { loadScanConfig } from "../config/env.js";
 import { detectStrictPatterns } from "../../shared/strictPatterns.js";
 
 const router = Router();
-const market = createMarketData();
+const market = createMarketData(undefined, true); // wait out an exchange rate limit instead of failing
 
 const TIMEFRAMES: Timeframe[] = [
   "5m", "15m", "30m", "1H", "4H", "1D"
