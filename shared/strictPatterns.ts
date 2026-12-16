@@ -51,7 +51,12 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
   }
   found.push(...detectCandlePatterns(c, atr));
   found.push(...detectRounding(c, atr));
-  found.push(...detectSwingSeries(c, swingHighs, swingLows, atr));
+    found.push(...detectSwingSeries(c, swingHighs, swingLows, atr));
+
+  // Additional classical structures: V reversals, broadening and diamonds
+  found.push(
+    ...detectExpansionPatterns(c, swingHighs, swingLows, atr)
+  );
 
   const shift = (p: Pt): Pt => ({ i: p.i + offset, price: p.price });
   return found.map((f) => ({ ...f, lines: f.lines.map((l) => l.map(shift)), touches: f.touches.map(shift) }));
