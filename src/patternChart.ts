@@ -145,27 +145,6 @@ html[data-theme=light] .pc-btn{
 }
 `;
 
-.pc-card{border:1px solid #18314e;border-radius:6px;background:#07182b;margin:8px 0;padding:8px;color:#dbe8f5}
-.pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px}
-.pc-grid>div{min-width:0;font-size:10px;line-height:1.3;font-weight:600;word-break:break-word}
-.pc-grid label{display:block;margin-bottom:1px;color:#71869d;font-size:7.5px;font-weight:500}
-.pc-grid small{color:#71869d;font-weight:500;margin-left:4px}
-.pc-2{grid-column:span 2}.pc-4{grid-column:span 4}
-.pc-up{color:#19df91}.pc-down{color:#ff5266}.pc-flat{color:#8ea3b9}
-.pc-chart{width:100%;height:260px;margin-bottom:8px;border-radius:6px;overflow:hidden}
-.pc-chart table{display:table!important;width:100%!important;min-width:0!important;font-size:inherit!important}
-.pc-chart tbody{display:table-row-group!important}
-.pc-chart tr{display:table-row!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
-.pc-chart td:nth-child(n){display:table-cell!important;padding:0!important;border:0!important}
-.pc-chart td:nth-child(n)::before{content:none!important;display:none!important}
-.pc-verify{margin:0 0 8px;font-size:9px;font-weight:600}
-.pc-btn{width:100%;margin-top:8px;padding:7px 0;border:1px solid #18314e;border-radius:6px;background:transparent;color:#8ea3b9;font-size:10px;font-weight:600;cursor:pointer}
-.pc-empty{padding:16px 0;text-align:center;opacity:.7;font-size:10px}
-html[data-theme=light] .pc-card{background:#f7fafd;border-color:#d9e2ec;color:#142235}
-html[data-theme=light] .pc-grid label,html[data-theme=light] .pc-grid small{color:#5b6b80}
-html[data-theme=light] .pc-up{color:#0a9b62}html[data-theme=light] .pc-down{color:#d6304a}
-html[data-theme=light] .pc-btn{border-color:#d9e2ec;color:#4a5d75}`;
-
 const esc = (v: unknown): string =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
