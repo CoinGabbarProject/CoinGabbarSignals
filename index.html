@@ -8630,6 +8630,10 @@ X.badge = badge; X.notes = notes;
         "Scan complete · " + patterns.length +
         " patterns detected · " + result.scanned + " coins scanned · updated " + new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" }) + " IST · auto-refresh every 15 min.";
 
+      if (wanted && !patterns.some(p => clean(p.symbol) === wanted && (bias.value === "ALL" || p.bias === bias.value))) {
+        status.textContent = wanted + " ka pattern ab active nahi hai. Neeche dusre coins ke patterns hain.";
+      }
+
     } catch (error) {
       console.error("Pattern scanner:", error);
       status.textContent = "Scan failed: " + error.message;
