@@ -250,26 +250,68 @@ export function initPatternCharts(
       verify.textContent = `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
       verify.style.color = "#19df91";
     }
-        // pattern name + time on top of the chart
+            // pattern name, time and tapped candle's OHLC on top of the chart
     host.style.position = "relative";
     const tag = document.createElement("div");
-    tag.style.cssText = "position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:11px;font-weight:800;line-height:1.4;padding:4px 8px;border-radius:6px;background:rgba(127,150,180,.18)";
+    tag.style.cssText = "position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:10px;font-weight:800;line-height:1.5;padding:4px 8px;border-radius:6px;background:rgba(127,150,180,.18)";
     tag.style.color = light ? "#142235" : "#dbe8f5";
     tag.textContent = `${p.symbol.replace(/USDT$/, "/USDT")} · ${p.timeframe} · ${p.pattern}`;
-    const when = document.createElement("div");
-    when.style.cssText = "font-size:9px;font-weight:600;opacity:.65";
-    when.textContent = `Last candle: ${fmtTime(candles[candles.length - 1]!.timestamp)} IST`;
-    tag.append(when);
+    const ohlc = document.createElement("div");
+    ohlc.style.cssText = "font-size:9px;font-weight:600";
+    tag.append(ohlc);
     host.append(tag);
-    // breakout (green) and invalid (red) levels as dashed lines
-    for (const [text, title, lineColor] of [[p.confirm, "Confirm", "#0f9f66"], [p.fail, "Invalid", "#e0405f"]] as const) {
-      for (const m of String(text ?? "").matchAll(/(?:above|below)\D*?(\d+(?:\.\d+)?)/gi)) {
-        series.createPriceLine({ price: Number(m[1]), color: lineColor, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
-      }
-    }
-    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + 2 });
-  }
+    const num = (v: number): string => String(Number(v.toPrecision(6)));
+    const showCandle = (time?: unknown): void => {
+      const c = candles.find((_, i) => sec(i) === time) ?? candles[candles.length - 1]!;
+      ohlc.textContent = `${fmtTime(c.timestamp)} · O ${num(c.open)}  H ${num(c.high)}  L ${num(c.low)}  C ${num(c.close)}`;
+    };
+    showCandle();
+    chart.subscribeCrosshairMove((e) => showCandle(e.time));
+    chart.subscribeClick((e) => showCandle(e.time));
 
+    // entry, target and invalidation zones; target = pattern height measured from the breakout level
+    let extraBars = 2;
+    if (found && found.touches.length) {
+      const level = (text: string | undefined, side: "above" | "below"): number | undefined => {
+        const m = new RegExp(`${side}\\D*?(\\d+(?:\\.\\d+)?)`, "i").exec(text ?? "");
+        return m ? Number(m[1]) : undefined;
+      };
+      const span = candles.slice(Math.min(...found.touches.map((x) => x.i)), Math.max(...found.touches.map((x) => x.i)) + 1);
+      const height = Math.max(...span.map((c) => c.high)) - Math.min(...span.map((c) => c.low));
+      const n = candles.length;
+      const step = sec(n - 1) - sec(n - 2);
+      const times = Array.from({ length: 16 }, (_, k) => (k < 8 ? sec(n - 8 + k) : (sec(n - 1) + step * (k - 7)) as UTCTimestamp));
+      const zone = (from: number, to: number, rgb: string, title: string): void => {
+        if (Math.min(from, to) <= 0 || from === to) return;
+        const band = chart.addSeries(BaselineSeries, {
+          baseValue: { type: "price", price: Math.min(from, to) },
+          topFillColor1: `rgba(${rgb},.25)`, topFillColor2: `rgba(${rgb},.25)`, topLineColor: `rgba(${rgb},.8)`,
+          lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        });
+        band.setData(times.map((time) => ({ time, value: Math.max(from, to) })));
+        series.createPriceLine({ price: from, color: `rgb(${rgb})`, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
+      };
+      const info = document.createElement("div");
+      info.style.color = light ? "#142235" : "#dbe8f5";
+      for (const [bias, side, dir] of [["BULLISH", "above", 1], ["BEARISH", "below", -1]] as const) {
+        if (p.bias !== bias && p.bias !== "NEUTRAL") continue;
+        // candle patterns have no price in "confirm": use the last close
+        const entry = level(p.confirm, side) ?? (p.bias === "NEUTRAL" ? undefined : candles[n - 1]!.close);
+        if (entry === undefined) continue;
+        const entryEnd = entry + dir * height * 0.1;
+        const target = entry + dir * height;
+        const stop = level(p.fail, dir === 1 ? "below" : "above");
+        zone(entry, entryEnd, "59,130,246", "Entry");
+        zone(target, target + dir * height * 0.1, "16,185,129", "Target");
+        if (stop !== undefined) zone(stop, stop - dir * height * 0.1, "239,68,68", "Invalid");
+        const line = document.createElement("div");
+        line.textContent = `${dir === 1 ? "▲" : "▼"} Entry ${num(entry)}–${num(entryEnd)} · Target ${target > 0 ? num(target) : "—"} · Invalid ${stop !== undefined ? num(stop) : "back inside"}`;
+        info.append(line);
+      }
+      verify.append(info);
+      extraBars = 9;
+    }
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + extraBars });
     function render(container: HTMLElement, items: Found[]): void {
     closeChart();
     box = container;
