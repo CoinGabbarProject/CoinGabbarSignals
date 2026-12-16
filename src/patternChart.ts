@@ -1,4 +1,4 @@
-import { CandlestickSeries, LineSeries, createChart, createSeriesMarkers } from "lightweight-charts";
+import { BaselineSeries, CandlestickSeries, LineSeries, createChart, createSeriesMarkers } from "lightweight-charts";
 import type { IChartApi, UTCTimestamp } from "lightweight-charts";
 import { detectStrictPatterns } from "../shared/strictPatterns";
 
