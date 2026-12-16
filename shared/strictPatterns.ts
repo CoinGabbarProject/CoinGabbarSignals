@@ -58,8 +58,8 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
   return found.map((f) => ({ ...f, lines: f.lines.map((l) => l.map(shift)), touches: f.touches.map(shift) }));
 }
 
-type Line = { a: Pt; slope: number; touches: Pt[]; breakAt: number | null; dir: 1 | -1 };
-
+/** center = intercept of the plain least-squares line (price = center + slope * i). The boundary itself may sit further out. */
+type Line = { a: Pt; slope: number; touches: Pt[]; breakAt: number | null; dir: 1 | -1; center: number };
 /** Best trend line through swing points: price must not close through it before a fresh breakout. */
 function bestLine(c: PCandle[], swings: Pt[], dir: 1 | -1, atr: number): Line | null {
   const end = c.length - 1;
@@ -84,7 +84,7 @@ function bestLine(c: PCandle[], swings: Pt[], dir: 1 | -1, atr: number): Line | 
       const score = touches.length * 100 + touches[touches.length - 1]!.i - a.i;
       if (score > bestScore) {
         bestScore = score;
-        best = { a, slope, touches, breakAt, dir };
+                best = { a, slope, touches, breakAt, dir, center: a.price - slope * a.i };
       }
     }
   }
