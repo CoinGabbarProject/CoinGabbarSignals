@@ -8650,7 +8650,14 @@ X.badge = badge; X.notes = notes;
     })[char]);
   }
 
-  window.CGSPatternScanner = { load };
+    window.CGSPatternScanner = { load };
+
+  function autoScan() {
+    const status = document.getElementById("pattern-status");
+    if (status && status.textContent.trim() === "Ready to scan.") load();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoScan);
+  else autoScan();
 
   setInterval(function () {
     if (document.getElementById("pattern-results") && !document.hidden) load();
