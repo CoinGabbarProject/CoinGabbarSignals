@@ -48,59 +48,71 @@ function detectPatterns(
   }));
 }
 
-// GET /api/v1/patterns?timeframe=1H
-router.get("/patterns", async (req, res) => {
-  const timeframe = String(req.query.timeframe || "1H") as Timeframe;
+type Scan = { patterns: FoundPattern[]; failed: number; error: string };
 
-  if (!TIMEFRAMES.includes(timeframe)) {
-    return res.status(400).json({
-      success: false,
-      error: "Invalid timeframe"
-    });
-  }
+const CACHE_MS = 3 * 60_000;
+const cache = new Map<Timeframe, { at: number; scan: Promise<Scan> }>();
 
-    const { symbols } = loadScanConfig();
-
-  if (!symbols.length) {
-    return res.status(503).json({
-      success: false,
-      error: "No scan symbols configured"
-    });
-  }
-
-  const patterns: FoundPattern[] = [];
+async function scanAll(symbols: string[], timeframe: Timeframe): Promise<Scan> {
+  const out: Scan = { patterns: [], failed: 0, error: "" };
 
   // Limit concurrency to protect exchange API rate limits.
   for (let i = 0; i < symbols.length; i += 3) {
-    const batch = symbols.slice(i, i + 3);
-
     const results = await Promise.allSettled(
-      batch.map(async symbol => {
-        const candles = await market.getCandles(
-          symbol,
-          timeframe,
-          100,
-          Date.now()
-        );
-
+      symbols.slice(i, i + 3).map(async symbol => {
+        const candles = await market.getCandles(symbol, timeframe, 100, Date.now());
         return detectPatterns(symbol, candles, timeframe);
       })
     );
 
     for (const result of results) {
       if (result.status === "fulfilled") {
-        patterns.push(...result.value);
+        out.patterns.push(...result.value);
+      } else {
+        out.failed++;
+        out.error = result.reason instanceof Error ? result.reason.message : String(result.reason);
       }
     }
   }
 
-  patterns.sort(
+  out.patterns.sort(
     (a, b) => Number(b.status === "CONFIRMED") - Number(a.status === "CONFIRMED")
   );
+  if (out.failed) console.warn(`[patterns api] ${timeframe}: ${out.failed}/${symbols.length} coins failed: ${out.error}`);
+  return out;
+}
+
+// GET /api/v1/patterns?timeframe=1H
+router.get("/patterns", async (req, res) => {
+  const timeframe = String(req.query.timeframe || "1H") as Timeframe;
+
+  if (!TIMEFRAMES.includes(timeframe)) {
+    return res.status(400).json({ success: false, error: "Invalid timeframe" });
+  }
+
+  const { symbols } = loadScanConfig();
+
+  if (!symbols.length) {
+    return res.status(503).json({ success: false, error: "No scan symbols configured" });
+  }
+
+  // Visitors arriving together share one scan.
+  let entry = cache.get(timeframe);
+  if (!entry || Date.now() - entry.at > CACHE_MS) {
+    entry = { at: Date.now(), scan: scanAll(symbols, timeframe) };
+    cache.set(timeframe, entry);
+  }
+  const { patterns, failed, error } = await entry.scan;
+  if (failed) cache.delete(timeframe); // never keep an incomplete result
+
+  if (failed === symbols.length) {
+    return res.status(503).json({ success: false, error: `Market data unavailable: ${error}` });
+  }
 
   return res.json({
     success: true,
-    scanned: symbols.length,
+    scanned: symbols.length - failed,
+    failed,
     timeframe,
     count: patterns.length,
     patterns
