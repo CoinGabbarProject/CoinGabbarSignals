@@ -150,7 +150,7 @@ const esc = (v: unknown): string =>
 
 const keyOf = (p: Found): string => `${p.symbol}|${p.pattern}|${p.timeframe}`;
 const fmtTime = (ms: number): string =>
-  new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " IST";
 
 /** Pattern Scanner cards: same look as Recent Signals (chart on top, data below). One chart open at a time. */
 export function initPatternCharts(
