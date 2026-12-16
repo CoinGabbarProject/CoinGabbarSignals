@@ -253,7 +253,7 @@ export function initPatternCharts(
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + 2 });
   }
 
-  function render(container: HTMLElement, items: Found[]): void {
+    function render(container: HTMLElement, items: Found[]): void {
     closeChart();
     box = container;
     list = items;
@@ -261,20 +261,33 @@ export function initPatternCharts(
       container.innerHTML = '<div class="pc-empty">No matching patterns found.</div>';
       return;
     }
-    container.innerHTML = items.map((p) => {
+    const css = `<style>
+      .pcx-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+      .pcx-pair{font-size:16px;font-weight:800}.pcx-pair small{font-size:10px;opacity:.6;margin-left:5px}
+      .pcx-name{font-size:12px;font-weight:700;opacity:.8}
+      .pcx-tags{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+      .pcx-tag{font-size:9px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(127,150,180,.15)}
+      .pcx-tag.pc-up{background:rgba(25,223,145,.15)}.pcx-tag.pc-down{background:rgba(255,82,102,.15)}
+      .pcx-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+      .pcx-grid>div{min-width:0;padding:7px 9px;border-radius:8px;background:rgba(127,150,180,.1);font-size:11px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+      .pcx-grid span{display:block;font-size:8px;letter-spacing:.6px;text-transform:uppercase;opacity:.6}
+    </style>`;
+    container.innerHTML = css + items.map((p) => {
       const cls = p.bias === "BULLISH" ? "pc-up" : p.bias === "BEARISH" ? "pc-down" : "pc-flat";
       const n = Number(p.price);
-      const dec = n > 0 && n < 1 ? Math.min(12, Math.ceil(-Math.log10(n)) + 3) : 4;
-      return `<div class="pc-card" data-key="${esc(keyOf(p))}"><div class="pc-grid">
-        <div class="pc-2">        <div><label>Pair</label>${esc(p.symbol.replace(/USDT$/, "/USDT"))}<small>${esc(p.timeframe)}</small></div>
-        <div><label>Pattern</label>${esc(p.pattern)}</div>
-        <div class="${cls}"><label>Direction</label>${esc(p.bias)}</div>
-        <div><label>Status</label>${esc(p.status === "CONFIRMED" ? "Confirmed" : "Forming")}</div>
-        <div><label>Price</label>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
-        <div><label>Candle</label>${esc(fmtTime(Number(p.detectedAt)))}</div>
-        <div><label>${p.status === "CONFIRMED" ? "Confirmed by" : "Confirms on"}</label>${esc(p.confirm ?? "—")}</div>
-        <div><label>Invalid on</label>${esc(p.fail ?? "—")}</div>${esc(fmtTime(Number(p.detectedAt)))}</div>
-      </div><button type="button" class="pc-btn">Show chart</button></div>`;
+      const dec = n > 0 && n < 1 ? Math.min(12, Math.ceil(-Math.log10(n)) + 3) : 2;
+      const done = p.status === "CONFIRMED";
+      return `<div class="pc-card" data-key="${esc(keyOf(p))}">
+        <div class="pcx-head">
+          <div><div class="pcx-pair">${esc(p.symbol.replace(/USDT$/, "/USDT"))}<small>${esc(p.timeframe)}</small></div><div class="pcx-name">${esc(p.pattern)}</div></div>
+          <div class="pcx-tags"><b class="pcx-tag ${cls}">${esc(p.bias)}</b><b class="pcx-tag">${done ? "✅ Confirmed" : "⏳ Forming"}</b></div>
+        </div>
+        <div class="pcx-grid">
+          <div><span>Price</span>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
+          <div><span>Last candle</span>${esc(fmtTime(Number(p.detectedAt)))}</div>
+          <div><span>${done ? "Confirmed by" : "Confirms on"}</span>${esc(p.confirm ?? "—")}</div>
+          <div><span>Invalid on</span>${esc(p.fail ?? "—")}</div>
+        </div><button type="button" class="pc-btn">Show chart</button></div>`;
     }).join("");
     const key = openKey === undefined ? keyOf(items[0]!) : openKey;
     const target = items.find((p) => keyOf(p) === key);
