@@ -270,7 +270,7 @@ export function initPatternCharts(
     const num = (v: number): string => String(Number(v.toPrecision(6)));
     const showCandle = (time?: unknown): void => {
       const c = candles.find((_, i) => sec(i) === time) ?? candles[candles.length - 1]!;
-      ohlc.textContent = `${fmtTime(c.timestamp)} · O ${num(c.open)}  H ${num(c.high)}  L ${num(c.low)}  C ${num(c.close)}`;
+      ohlc.textContent = `Candle: ${fmtTime(c.timestamp)}\nO ${num(c.open)}  H ${num(c.high)}  L ${num(c.low)}  C ${num(c.close)}`;
     };
     showCandle();
     chart.subscribeCrosshairMove((e) => showCandle(e.time));
