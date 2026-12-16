@@ -24,7 +24,8 @@ type FoundPattern = {
   points: number;
   timeframe: string;
   price: number;
-  detectedAt: number;
+    detectedAt: number;
+  age: number;
 };
 
 function detectPatterns(
