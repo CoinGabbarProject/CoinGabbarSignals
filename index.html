@@ -8614,7 +8614,10 @@ const statusFilter = document.getElementById("pattern-confirm");const searchInpu
 
       const clean = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       const wanted = clean(link.get("symbol"));
-      if (wanted) patterns.sort((a, b) => Number(clean(b.symbol) === wanted) - Number(clean(a.symbol) === wanted));
+            if (searchInput && !searchInput.dataset.fromLink && patterns.some(p => clean(p.symbol) === wanted)) {
+        searchInput.dataset.fromLink = "1";
+        searchInput.value = wanted;
+      }
 
       
 const getPatternGroup = (pattern) => {
