@@ -84,7 +84,7 @@ async function scanAll(symbols: string[], timeframe: Timeframe): Promise<Scan> {
   }
 
   out.patterns.sort(
-    (a, b) => Number(b.status === "CONFIRMED") - Number(a.status === "CONFIRMED")
+    (a, b) => a.age - b.age || Number(b.status === "CONFIRMED") - Number(a.status === "CONFIRMED")
   );
   if (out.failed) console.warn(`[patterns api] ${timeframe}: ${out.failed}/${symbols.length} coins failed: ${out.error}`);
   return out;
