@@ -8616,16 +8616,99 @@ const searchInput = document.getElementById("pattern-search");
       const wanted = clean(link.get("symbol"));
       if (wanted) patterns.sort((a, b) => Number(clean(b.symbol) === wanted) - Number(clean(a.symbol) === wanted));
 
-      const render = () => {
-        if (window.CGSRenderPatterns) {
-          window.CGSRenderPatterns(tbody, patterns.filter(p => bias.value === "ALL" || p.bias === bias.value));
-          return;
-        }
-        const selected = bias.value;
+      
+const getPatternGroup = (pattern) => {
+  const n = String(pattern || "").toLowerCase();
 
-        const filtered = patterns.filter(p =>
-          selected === "ALL" || p.bias === selected
-        );
+  if (
+    /double top|double bottom|triple top|triple bottom|head & shoulders|inverse head|1-2-3|rounding|v-top|v-bottom|diamond|falling peaks|rising valleys/.test(n)
+  ) return "REVERSAL";
+
+  if (
+    /bull flag|bear flag|pennant|cup & handle|ascending channel|descending channel/.test(n)
+  ) return "CONTINUATION";
+
+  if (
+    /triangle|wedge|rectangle|broadening/.test(n)
+  ) return "CONSOLIDATION";
+
+  return "OTHER";
+};
+
+const render = () => {
+  const selectedBias = bias.value;
+  const selectedGroup = group ? group.value : "ALL";
+  const selectedStatus = statusFilter ? statusFilter.value : "ALL";
+  const query = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : "";
+
+  const filtered = patterns.filter(p => {
+    const biasOK =
+      selectedBias === "ALL" || p.bias === selectedBias;
+
+    const groupOK =
+      selectedGroup === "ALL" ||
+      getPatternGroup(p.pattern) === selectedGroup;
+
+    const statusOK =
+      selectedStatus === "ALL" ||
+      p.status === selectedStatus;
+
+    const searchOK =
+      !query ||
+      String(p.symbol).toLowerCase().includes(query) ||
+      String(p.pattern).toLowerCase().includes(query);
+
+    return biasOK && groupOK && statusOK && searchOK;
+  });
+
+  if (window.CGSRenderPatterns) {
+    window.CGSRenderPatterns(tbody, filtered);
+    return;
+  }
+
+  tbody.innerHTML = filtered.length
+    ? filtered.map(p => `
+        <div class="pc-card">
+          <div class="pc-grid">
+            <div class="pc-2">
+              <label>COIN</label>
+              ${escapeHtml(p.symbol)}
+            </div>
+            <div>
+              <label>DIRECTION</label>
+              ${escapeHtml(p.bias)}
+            </div>
+            <div>
+              <label>STATUS</label>
+              ${escapeHtml(p.status)}
+            </div>
+            <div class="pc-4">
+              <label>PATTERN</label>
+              ${escapeHtml(p.pattern)}
+            </div>
+            <div class="pc-2">
+              <label>PRICE</label>
+              ${Number(p.price).toLocaleString("en-US")}
+            </div>
+            <div>
+              <label>TIMEFRAME</label>
+              ${escapeHtml(p.timeframe)}
+            </div>
+            <div class="pc-4">
+              <label>CONFIRMATION</label>
+              ${escapeHtml(p.confirm)}
+            </div>
+          </div>
+        </div>
+      `).join("")
+    : '<div class="pc-empty">No matching patterns found.</div>';
+
+  status.textContent =
+    `${filtered.length} matching patterns · ${patterns.length} total detected`;
+};
+
 
         tbody.innerHTML = filtered.length
           ? filtered.map(p => {
