@@ -8526,7 +8526,14 @@ X.badge = badge; X.notes = notes;
     const bias = document.getElementById("pattern-bias");
     const refresh = document.getElementById("pattern-refresh");
 
-    if (!status || !tbody || !tf || !bias) return;
+        if (!status || !tbody || !tf || !bias) return;
+
+    const link = new URLSearchParams(location.search);
+    const linkTf = link.get("tf");
+    if (linkTf && !tf.dataset.fromLink) {
+      tf.dataset.fromLink = "1";
+      if ([...tf.options].some(o => o.value === linkTf)) tf.value = linkTf;
+    }
 
     status.textContent = "Scanning configured coins...";
     tbody.innerHTML = '<tr><td colspan="6">Loading patterns...</td></tr>';
