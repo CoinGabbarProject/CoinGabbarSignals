@@ -18,6 +18,7 @@ import type { TgResult } from "./tracker.js";
 //   PATTERN_ALERT_MAX_PER_RUN=8          cap per scan, the rest follows on the next scan
 //   PATTERN_ALERT_ONE_PER_COIN=true      one alert per coin, the highest priority pattern wins
 //   PATTERN_ALERT_TZ=Asia/Kolkata        time zone for the time shown in the message
+//   PATTERN_ALERT_LINK_BASE=https://your-site.com/   your web app address, adds an "Open chart" link
 
 type Status = "CONFIRMED" | "FORMING";
 
@@ -30,7 +31,8 @@ export type PatternAlertConfig = {
   candlePatterns: boolean;
   maxPerRun: number;
   onePerCoin: boolean;
-  timeZone: string;
+    timeZone: string;
+  linkBase: string;
 };
 
 const ALL_TF: readonly Timeframe[] = ["5m", "15m", "30m", "1H", "4H", "1D"];
@@ -55,6 +57,11 @@ const PRIORITY: Record<string, number> = {
 export const patternPriority = (name: string): number => PRIORITY[name.toLowerCase()] ?? 30;
 const stars = (score: number): string => (score >= 85 ? "⭐⭐⭐ High priority" : score >= 60 ? "⭐⭐ Medium priority" : "⭐ Low priority");
 
+/** Accepts only a real http(s) address, anything else means "no app link". */
+const validBase = (raw: string): string => {
+  try { const u = new URL(raw.trim()); return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : ""; } catch { return ""; }
+};
+
 const validZone = (tz: string): string => {
   try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); return tz; } catch { return "UTC"; }
 };
@@ -78,7 +85,8 @@ export function loadPatternAlertConfig(env: NodeJS.ProcessEnv = process.env): Pa
     candlePatterns: (env.PATTERN_ALERT_CANDLES ?? "true").toLowerCase() !== "false",
     maxPerRun: n(env.PATTERN_ALERT_MAX_PER_RUN, 8, 1, 50),
     onePerCoin: (env.PATTERN_ALERT_ONE_PER_COIN ?? "true").toLowerCase() !== "false",
-    timeZone: validZone((env.PATTERN_ALERT_TZ || "Asia/Kolkata").trim()),
+        timeZone: validZone((env.PATTERN_ALERT_TZ || "Asia/Kolkata").trim()),
+    linkBase: validBase(env.PATTERN_ALERT_LINK_BASE || ""),
   };
 }
 
@@ -120,7 +128,20 @@ export function formatTime(ms: number, tz: string, withClock = true): string {
 
 export type PatternTimes = { detected: number; start?: number };
 
-export function formatPatternAlert(symbol: string, tf: string, p: Detected, lastPrice: number, times?: PatternTimes, tz = "Asia/Kolkata"): string {
+/** Direct links for one coin: your own market page (when a base address is set) and the OKX perpetual page. */
+export function coinLinks(symbol: string, tf: string, appBase = ""): { app?: string; okx: string } {
+  const coin = symbol.replace(/USDT$/, "");
+  const okx = `https://www.okx.com/trade-swap/${encodeURIComponent(coin.toLowerCase())}-usdt-swap`;
+  if (!appBase) return { okx };
+  const u = new URL(appBase);
+  u.searchParams.set("page", "market");
+  u.searchParams.set("symbol", `${coin}-USDT`);
+  u.searchParams.set("tf", tf);
+  return { app: u.toString(), okx };
+}
+const attr = (s: string): string => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+export function formatPatternAlert(symbol: string, tf: string, p: Detected, lastPrice: number, times?: PatternTimes, tz = "Asia/Kolkata", appBase = ""): string {
   const dot = p.bias === "BULLISH" ? "🟢" : p.bias === "BEARISH" ? "🔴" : "⚪";
   const biasIcon = p.bias === "BULLISH" ? "📈" : p.bias === "BEARISH" ? "📉" : "↔️";
   const done = p.status === "CONFIRMED";
@@ -142,6 +163,12 @@ export function formatPatternAlert(symbol: string, tf: string, p: Detected, last
     out.push(`🕒 Detected: ${formatTime(times.detected, tz)}`);
     if (times.start !== undefined && times.start < times.detected - (TF_MS[tf] ?? 0)) out.push(`📅 Started: ${formatTime(times.start, tz, false)}`);
   }
+  const links = coinLinks(symbol, tf, appBase);
+  const coin = esc(symbol.replace(/USDT$/, ""));
+  out.push("");
+  out.push(links.app
+    ? `🔗 <a href="${attr(links.app)}">Open ${coin} chart</a>  ·  <a href="${attr(links.okx)}">OKX</a>`
+    : `🔗 <a href="${attr(links.okx)}">Open ${coin} on OKX</a>`);
   out.push(line, "<i>Pattern alert only, not a trade signal.</i>");
   return out.join("\n");
 }
@@ -265,7 +292,7 @@ export class PatternAlertService {
       fresh.sort((a, b) => compareCandidates(a, b) || a.symbol.localeCompare(b.symbol));
 
       for (const c of fresh.slice(0, this.cfg.maxPerRun)) {
-        const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone));
+                const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone, this.cfg.linkBase));
         if (r === "sent") { await this.markSeen(c.key); result.sent++; }
         else if (r === "off") break;
         else result.failed++;                       // not marked, so the next scan tries again
