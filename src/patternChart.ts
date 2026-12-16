@@ -250,6 +250,23 @@ export function initPatternCharts(
       verify.textContent = `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
       verify.style.color = "#19df91";
     }
+        // pattern name + time on top of the chart
+    host.style.position = "relative";
+    const tag = document.createElement("div");
+    tag.style.cssText = "position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:11px;font-weight:800;line-height:1.4;padding:4px 8px;border-radius:6px;background:rgba(127,150,180,.18)";
+    tag.style.color = light ? "#142235" : "#dbe8f5";
+    tag.textContent = `${p.symbol.replace(/USDT$/, "/USDT")} · ${p.timeframe} · ${p.pattern}`;
+    const when = document.createElement("div");
+    when.style.cssText = "font-size:9px;font-weight:600;opacity:.65";
+    when.textContent = `Last candle: ${fmtTime(candles[candles.length - 1]!.timestamp)} IST`;
+    tag.append(when);
+    host.append(tag);
+    // breakout (green) and invalid (red) levels as dashed lines
+    for (const [text, title, lineColor] of [[p.confirm, "Confirm", "#0f9f66"], [p.fail, "Invalid", "#e0405f"]] as const) {
+      for (const m of String(text ?? "").matchAll(/(?:above|below)\D*?(\d+(?:\.\d+)?)/gi)) {
+        series.createPriceLine({ price: Number(m[1]), color: lineColor, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title });
+      }
+    }
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + 2 });
   }
 
