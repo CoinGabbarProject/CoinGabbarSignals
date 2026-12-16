@@ -8711,33 +8711,7 @@ const render = () => {
 };
 
 
-        tbody.innerHTML = filtered.length
-          ? filtered.map(p => {
-              const color =
-                p.bias === "BULLISH" ? "#19df91" : p.bias === "BEARISH" ? "#ff5266" : "#8ea3b9";
-
-              const price = Number(p.price);
-              const decimals = price > 0 && price < 1
-                ? Math.min(12, Math.ceil(-Math.log10(price)) + 3)
-                : 4;
-
-              return `
-                <tr>
-                  <td><button type="button" class="pat-btn" data-symbol="${escapeHtml(p.symbol)}" data-pattern="${escapeHtml(p.pattern)}" data-bias="${escapeHtml(p.bias)}" data-tf="${escapeHtml(p.timeframe)}" data-time="${Number(p.detectedAt)}" style="border:0;background:none;color:inherit;font:inherit;font-weight:700;padding:6px 0;cursor:pointer;white-space:nowrap">📈 ${escapeHtml(p.symbol)}</button></td>
-                  <td>${escapeHtml(p.pattern)}</td>
-                  <td style="color:${color};font-weight:700">
-                    ${escapeHtml(p.bias)}
-                  </td>
-                  <td>${escapeHtml(p.status)}</td>
-                  <td>${Number.isFinite(price)
-                    ? "$" + price.toFixed(decimals)
-                    : "—"}</td>
-                  <td>${escapeHtml(p.timeframe)}</td>
-                </tr>
-              `;
-            }).join("")
-          : '<tr><td colspan="6" style="text-align:center;padding:20px">No matching patterns found.</td></tr>';
-      };
+        
 
       summary.innerHTML = `
         <div class="mini-row">
