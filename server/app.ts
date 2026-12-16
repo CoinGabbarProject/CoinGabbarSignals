@@ -19,6 +19,7 @@ import type { SignalStore } from "./engine/store.js";
 import { createSettingsRouter } from "./routes/settings.js";
 import type { SettingsService } from "./engine/settingsStore.js";
 import type { PresetService } from "./engine/presetStore.js";
+import { createCoinsRouter, mongoAlertReader } from "./routes/coins.js";
 
  export interface AppDeps { engine?: EngineService; store?: SignalStore; settings?: SettingsService; presets?: PresetService }
 
@@ -69,7 +70,8 @@ export function createApp(config: ServerConfig, deps: AppDeps = {}): Express {
   app.use("/api/v1", authRouter);
   app.use("/api/v1", signalsRouter);
 app.use("/api/v1", patternsRouter);
-    app.use("/api/v1", candlesRouter);
+    app.use("/api/v1", patternsRouter);
+  app.use("/api/v1", createCoinsRouter({ symbols: config.scan.symbols, alerts: mongoAlertReader() }));
   app.use("/api/v1", pricesRouter);
 if (deps.engine && deps.store) app.use("/api/v1", createEngineRouter(deps.engine, deps.store));
   if (deps.settings) app.use("/api/v1", createSettingsRouter(deps.settings, deps.presets));
