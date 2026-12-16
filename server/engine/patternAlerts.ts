@@ -135,7 +135,7 @@ export function coinLinks(symbol: string, tf: string, appBase = ""): { app?: str
   const okx = `https://www.okx.com/trade-swap/${encodeURIComponent(coin.toLowerCase())}-usdt-swap`;
   if (!appBase) return { okx };
   const u = new URL(appBase);
-  u.searchParams.set("page", "market");
+    u.searchParams.set("page", "patterns");
   u.searchParams.set("symbol", symbolToSlug(symbol));
   u.searchParams.set("tf", tf);
   return { app: u.toString(), okx };
