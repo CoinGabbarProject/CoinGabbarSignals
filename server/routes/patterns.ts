@@ -36,19 +36,24 @@ function detectPatterns(
   const last = candles[candles.length - 1];
   if (!last) return [];
 
-  return detectStrictPatterns(candles).map(p => ({
-    symbol,
-    pattern: p.name,
-    bias: p.bias,
-    status: p.status,
-    confirm: p.confirm,
-    fail: p.fail,
-    points: p.touches.length,
-    timeframe,
-    price: last.close,
-    // open time of the last closed candle: the chart rebuilds the same window from it
-    detectedAt: last.timestamp
-  }));
+    return detectStrictPatterns(candles)
+    // age = candles closed since the pattern's last point (0 = latest candle)
+    .map(p => ({ p, age: p.touches.length ? candles.length - 1 - Math.max(...p.touches.map(t => t.i)) : 0 }))
+    .filter(x => x.age <= MAX_AGE)
+    .map(({ p, age }) => ({
+      symbol,
+      pattern: p.name,
+      bias: p.bias,
+      status: p.status,
+      confirm: p.confirm,
+      fail: p.fail,
+      points: p.touches.length,
+      timeframe,
+      price: last.close,
+      // open time of the last closed candle: the chart rebuilds the same window from it
+      detectedAt: last.timestamp,
+      age
+    }));
 }
 
 type Scan = { patterns: FoundPattern[]; failed: number; error: string };
