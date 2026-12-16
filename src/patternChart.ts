@@ -266,15 +266,14 @@ export function initPatternCharts(
       const n = Number(p.price);
       const dec = n > 0 && n < 1 ? Math.min(12, Math.ceil(-Math.log10(n)) + 3) : 4;
       return `<div class="pc-card" data-key="${esc(keyOf(p))}"><div class="pc-grid">
-        <div class="pc-2"><label>Pair</label>${esc(p.symbol.replace(/USDT$/, "/USDT"))}<small>${esc(p.timeframe)}</small></div>
+        <div class="pc-2">        <div><label>Pair</label>${esc(p.symbol.replace(/USDT$/, "/USDT"))}<small>${esc(p.timeframe)}</small></div>
+        <div><label>Pattern</label>${esc(p.pattern)}</div>
         <div class="${cls}"><label>Direction</label>${esc(p.bias)}</div>
         <div><label>Status</label>${esc(p.status === "CONFIRMED" ? "Confirmed" : "Forming")}</div>
-        <div class="pc-2"><label>Pattern</label>${esc(p.pattern)}</div>
-        <div class="pc-2"><label>Price</label>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
-        <div class="pc-2"><label>${p.status === "CONFIRMED" ? "Confirmed by" : "Confirms on"}</label>${esc(p.confirm ?? "—")}</div>
-        <div class="pc-2"><label>Invalid on</label>${esc(p.fail ?? "—")}</div>
-        <div class="pc-2"><label>Pattern points</label>${p.points ?? "—"}</div>
-        <div class="pc-2"><label>Candle</label>${esc(fmtTime(Number(p.detectedAt)))}</div>
+        <div><label>Price</label>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
+        <div><label>Candle</label>${esc(fmtTime(Number(p.detectedAt)))}</div>
+        <div><label>${p.status === "CONFIRMED" ? "Confirmed by" : "Confirms on"}</label>${esc(p.confirm ?? "—")}</div>
+        <div><label>Invalid on</label>${esc(p.fail ?? "—")}</div>${esc(fmtTime(Number(p.detectedAt)))}</div>
       </div><button type="button" class="pc-btn">Show chart</button></div>`;
     }).join("");
     const key = openKey === undefined ? keyOf(items[0]!) : openKey;
