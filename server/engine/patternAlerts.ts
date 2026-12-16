@@ -48,7 +48,7 @@ const PRIORITY: Record<string, number> = {
   "cup & handle": 90, "inverted cup & handle": 90,
   "ascending triangle": 85, "descending triangle": 85, "rising wedge": 85, "falling wedge": 85,
   "bull flag": 80, "bear flag": 80, "bull pennant": 80, "bear pennant": 80,
-  "symmetrical triangle": 75, "broadening formation": 70,
+  "symmetrical triangle": 75, "rounding bottom": 80, "rounding top": 80,
   "1-2-3 bullish reversal": 60, "1-2-3 bearish reversal": 60,
   "three falling peaks": 58, "three rising valleys": 58,
   "ascending channel": 55, "descending channel": 55, "rectangle / trading range": 55,
