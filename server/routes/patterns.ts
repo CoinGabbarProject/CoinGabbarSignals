@@ -12,6 +12,8 @@ const TIMEFRAMES: Timeframe[] = [
   "5m", "15m", "30m", "1H", "4H", "1D"
 ];
 
+const MAX_AGE = 10; // older patterns are not shown
+
 type FoundPattern = {
   symbol: string;
   pattern: string;
