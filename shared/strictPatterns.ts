@@ -711,8 +711,260 @@ function detectCandlePatterns(c: PCandle[], atr: number): Detected[] {
   return out;
 }
 
+
 // ======================================================================
-// ROUNDING TOP / ROUNDING BOTTOM (parabola fit on the last 40 closes)
+// V-TOP / V-BOTTOM / BROADENING / DIAMOND PATTERNS
+// ======================================================================
+
+function detectExpansionPatterns(
+  c: PCandle[],
+  highs: Pt[],
+  lows: Pt[],
+  atr: number
+): Detected[] {
+  const end = c.length - 1;
+  const last = c[end]!;
+  const out: Detected[] = [];
+
+  // --------------------------------------------------
+  // V-TOP / V-BOTTOM
+  // --------------------------------------------------
+  const recentHigh = highs.filter(p => p.i >= end - 15).slice(-1)[0];
+  const recentLow = lows.filter(p => p.i >= end - 15).slice(-1)[0];
+
+  if (recentHigh) {
+    const from = Math.max(0, recentHigh.i - 12);
+    const startPrice = c[from]!.low;
+    const rise = recentHigh.price - startPrice;
+    const fall = recentHigh.price - last.close;
+
+    if (
+      recentHigh.i < end &&
+      rise >= atr * 3 &&
+      fall >= atr * 2 &&
+      fall >= rise * 0.35
+    ) {
+      const trigger = recentHigh.price - rise * 0.5;
+      const confirmed = last.close < trigger;
+
+      out.push({
+        name: "V-Top",
+        bias: "BEARISH",
+        status: confirmed ? "CONFIRMED" : "FORMING",
+        lines: [[
+          { i: from, price: startPrice },
+          recentHigh,
+          { i: end, price: last.close }
+        ]],
+        touches: [
+          { i: from, price: startPrice },
+          recentHigh,
+          { i: end, price: last.close }
+        ],
+        confirm: confirmed
+          ? `closed below reversal level ${price(trigger)}`
+          : `close below ${price(trigger)}`,
+        fail: `close above ${price(recentHigh.price + atr * 0.25)}`
+      });
+    }
+  }
+
+  if (recentLow) {
+    const from = Math.max(0, recentLow.i - 12);
+    const startPrice = c[from]!.high;
+    const fall = startPrice - recentLow.price;
+    const rise = last.close - recentLow.price;
+
+    if (
+      recentLow.i < end &&
+      fall >= atr * 3 &&
+      rise >= atr * 2 &&
+      rise >= fall * 0.35
+    ) {
+      const trigger = recentLow.price + fall * 0.5;
+      const confirmed = last.close > trigger;
+
+      out.push({
+        name: "V-Bottom",
+        bias: "BULLISH",
+        status: confirmed ? "CONFIRMED" : "FORMING",
+        lines: [[
+          { i: from, price: startPrice },
+          recentLow,
+          { i: end, price: last.close }
+        ]],
+        touches: [
+          { i: from, price: startPrice },
+          recentLow,
+          { i: end, price: last.close }
+        ],
+        confirm: confirmed
+          ? `closed above reversal level ${price(trigger)}`
+          : `close above ${price(trigger)}`,
+        fail: `close below ${price(recentLow.price - atr * 0.25)}`
+      });
+    }
+  }
+
+  // --------------------------------------------------
+  // BROADENING FORMATION
+  // Higher highs + lower lows
+  // --------------------------------------------------
+  const bh = highs.filter(p => p.i >= end - 55).slice(-3);
+  const bl = lows.filter(p => p.i >= end - 55).slice(-3);
+
+  if (bh.length === 3 && bl.length === 3) {
+    const expanding =
+      bh[1]!.price > bh[0]!.price + atr * 0.25 &&
+      bh[2]!.price > bh[1]!.price + atr * 0.25 &&
+      bl[1]!.price < bl[0]!.price - atr * 0.25 &&
+      bl[2]!.price < bl[1]!.price - atr * 0.25;
+
+    if (
+      expanding &&
+      bh[2]!.i - bh[0]!.i >= 12 &&
+      bl[2]!.i - bl[0]!.i >= 12
+    ) {
+      const upperSlope =
+        (bh[2]!.price - bh[0]!.price) /
+        (bh[2]!.i - bh[0]!.i);
+
+      const lowerSlope =
+        (bl[2]!.price - bl[0]!.price) /
+        (bl[2]!.i - bl[0]!.i);
+
+      const upperNow =
+        bh[2]!.price + upperSlope * (end - bh[2]!.i);
+
+      const lowerNow =
+        bl[2]!.price + lowerSlope * (end - bl[2]!.i);
+
+      const bullishBreak = last.close > upperNow;
+      const bearishBreak = last.close < lowerNow;
+      const confirmed = bullishBreak || bearishBreak;
+
+      out.push({
+        name: "Broadening Formation",
+        bias: bullishBreak
+          ? "BULLISH"
+          : bearishBreak
+            ? "BEARISH"
+            : "NEUTRAL",
+        status: confirmed ? "CONFIRMED" : "FORMING",
+        lines: [
+          [bh[0]!, bh[1]!, bh[2]!, {
+            i: end, price: upperNow
+          }],
+          [bl[0]!, bl[1]!, bl[2]!, {
+            i: end, price: lowerNow
+          }]
+        ],
+        touches: [...bh, ...bl].sort((a, b) => a.i - b.i),
+        confirm: confirmed
+          ? bullishBreak
+            ? `close above ${price(upperNow)}`
+            : `close below ${price(lowerNow)}`
+          : `close outside ${price(lowerNow)} - ${price(upperNow)}`,
+        fail: confirmed
+          ? bullishBreak
+            ? `close below ${price(lowerNow)}`
+            : `close above ${price(upperNow)}`
+          : "close outside the opposite boundary"
+      });
+    }
+  }
+
+  // --------------------------------------------------
+  // DIAMOND TOP / DIAMOND BOTTOM
+  // First expanding, then contracting
+  // --------------------------------------------------
+  const dh = highs.filter(p => p.i >= end - 65).slice(-4);
+  const dl = lows.filter(p => p.i >= end - 65).slice(-4);
+
+  if (dh.length === 4 && dl.length === 4) {
+    const expansion =
+      dh[1]!.price > dh[0]!.price + atr * 0.2 &&
+      dl[1]!.price < dl[0]!.price - atr * 0.2;
+
+    const contraction =
+      dh[3]!.price < dh[2]!.price - atr * 0.2 &&
+      dl[3]!.price > dl[2]!.price + atr * 0.2;
+
+    const earlyWidth =
+      Math.max(dh[0]!.price, dh[1]!.price) -
+      Math.min(dl[0]!.price, dl[1]!.price);
+
+    const lateWidth =
+      Math.max(dh[2]!.price, dh[3]!.price) -
+      Math.min(dl[2]!.price, dl[3]!.price);
+
+    const validDiamond =
+      expansion &&
+      contraction &&
+      earlyWidth > atr * 3 &&
+      lateWidth > atr &&
+      earlyWidth > lateWidth * 1.15 &&
+      dh[3]!.i - dh[0]!.i >= 15 &&
+      dl[3]!.i - dl[0]!.i >= 15;
+
+    if (validDiamond) {
+      const upperSlope =
+        (dh[3]!.price - dh[0]!.price) /
+        (dh[3]!.i - dh[0]!.i);
+
+      const lowerSlope =
+        (dl[3]!.price - dl[0]!.price) /
+        (dl[3]!.i - dl[0]!.i);
+
+      const upperNow =
+        dh[3]!.price + upperSlope * (end - dh[3]!.i);
+
+      const lowerNow =
+        dl[3]!.price + lowerSlope * (end - dl[3]!.i);
+
+      const priorStart = Math.max(0, dh[0]!.i - 12);
+      const priorMove =
+        c[dh[0]!.i]!.close - c[priorStart]!.close;
+
+      const top = priorMove > atr * 2;
+      const bottom = priorMove < -atr * 2;
+
+      if (top || bottom) {
+        const confirmed = top
+          ? last.close < lowerNow
+          : last.close > upperNow;
+
+        out.push({
+          name: top ? "Diamond Top" : "Diamond Bottom",
+          bias: top ? "BEARISH" : "BULLISH",
+          status: confirmed ? "CONFIRMED" : "FORMING",
+          lines: [
+            [dh[0]!, dh[1]!, dh[2]!, dh[3]!, {
+              i: end, price: upperNow
+            }],
+            [dl[0]!, dl[1]!, dl[2]!, dl[3]!, {
+              i: end, price: lowerNow
+            }]
+          ],
+          touches: [...dh, ...dl].sort((a, b) => a.i - b.i),
+          confirm: confirmed
+            ? top
+              ? `close below ${price(lowerNow)}`
+              : `close above ${price(upperNow)}`
+            : top
+              ? `close below ${price(lowerNow)}`
+              : `close above ${price(upperNow)}`,
+          fail: top
+            ? `close above ${price(upperNow)}`
+            : `close below ${price(lowerNow)}`
+        });
+      }
+    }
+  }
+
+  return out;
+}
+ (parabola fit on the last 40 closes)
 // ======================================================================
 function detectRounding(c: PCandle[], atr: number): Detected[] {
   const n = 40;
