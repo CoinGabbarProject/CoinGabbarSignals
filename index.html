@@ -8725,7 +8725,10 @@ const render = () => {
       `;
 
       render();
-      bias.onchange = render;
+            bias.onchange = render;
+      if (group) group.onchange = render;
+      if (statusFilter) statusFilter.onchange = render;
+      if (searchInput) searchInput.oninput = render;
 
       status.textContent =
         "Scan complete · " + patterns.length +
