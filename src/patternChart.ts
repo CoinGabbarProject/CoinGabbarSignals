@@ -300,7 +300,7 @@ export function initPatternCharts(
         if (entry === undefined) continue;
         const entryEnd = entry + dir * height * 0.1;
         const target = entry + dir * height;
-        const stop = level(p.fail, dir === 1 ? "below" : "above");
+        const stop = level(p.fail, dir === 1 ? "below" : "above") ?? entry - dir * height * 0.1; // no price: back inside the pattern
         zone(entry, entryEnd, "59,130,246", "Entry");
         zone(target, target + dir * height * 0.1, "16,185,129", "Target");
         if (stop !== undefined) zone(stop, stop - dir * height * 0.1, "239,68,68", "Invalid");
