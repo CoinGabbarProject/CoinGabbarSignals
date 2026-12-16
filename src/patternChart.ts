@@ -257,7 +257,7 @@ export function initPatternCharts(
     tag.style.color = light ? "#142235" : "#dbe8f5";
     tag.textContent = `${p.symbol.replace(/USDT$/, "/USDT")} · ${p.timeframe} · ${p.pattern}`;
     const ohlc = document.createElement("div");
-    ohlc.style.cssText = "font-size:9px;font-weight:600";
+    ohlc.style.cssText = "font-size:9px;font-weight:600;white-space:pre";
     tag.append(ohlc);
         host.append(tag);
     // live Indian time, updated every second
