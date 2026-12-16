@@ -1,6 +1,7 @@
 import type { Db } from "mongodb";
 import type { Candle, Timeframe } from "../../shared/market.js";
 import { detectStrictPatterns } from "../../shared/strictPatterns.js";
+import { symbolToSlug } from "../../shared/coinSlug.js";
 import type { Detected } from "../../shared/strictPatterns.js";
 import type { MarketData } from "./marketData.js";
 import { tgSend, usd } from "./tracker.js";
@@ -135,7 +136,7 @@ export function coinLinks(symbol: string, tf: string, appBase = ""): { app?: str
   if (!appBase) return { okx };
   const u = new URL(appBase);
   u.searchParams.set("page", "market");
-  u.searchParams.set("symbol", `${coin}-USDT`);
+  u.searchParams.set("symbol", symbolToSlug(symbol));
   u.searchParams.set("tf", tf);
   return { app: u.toString(), okx };
 }
@@ -168,7 +169,8 @@ export function formatPatternAlert(symbol: string, tf: string, p: Detected, last
   out.push("");
   out.push(links.app
     ? `🔗 <a href="${attr(links.app)}">Open ${coin} chart</a>  ·  <a href="${attr(links.okx)}">OKX</a>`
-    : `🔗 <a href="${attr(links.okx)}">Open ${coin} on OKX</a>`);
+        : `🔗 <a href="${attr(links.okx)}">Open ${coin} on OKX</a>`);
+  out.push(`🏷 #${coin}`);   // tap it in Telegram to list every alert for this coin
   out.push(line, "<i>Pattern alert only, not a trade signal.</i>");
   return out.join("\n");
 }
@@ -183,24 +185,34 @@ export function compareCandidates(a: Rankable, b: Rankable): number {
 }
 
 /** Remembers which alerts were already delivered, so a restart or the next scan never repeats them. */
+export type PatternAlertMeta = {
+  slug: string; symbol: string; timeframe: string; pattern: string;
+  bias: string; status: string; price: number; detectedAt: number;
+};
+
 export interface PatternSeen {
   has(key: string): Promise<boolean>;
-  add(key: string): Promise<void>;
+  add(key: string, meta?: PatternAlertMeta): Promise<void>;
 }
 
 export class MemoryPatternSeen implements PatternSeen {
   keys = new Set<string>();
   async has(key: string): Promise<boolean> { return this.keys.has(key); }
-  async add(key: string): Promise<void> { this.keys.add(key); }
+  async add(key: string, _meta?: PatternAlertMeta): Promise<void> { this.keys.add(key); }
 }
 
 export class MongoPatternSeen implements PatternSeen {
   private readonly col;
-  constructor(db: Db) { this.col = db.collection<{ _id: string; at: Date }>("pattern_alerts"); }
-  /** Old keys expire after 14 days. */
-  async ensureIndexes(): Promise<void> { await this.col.createIndex({ at: 1 }, { expireAfterSeconds: 14 * 86_400 }); }
+  constructor(db: Db) { this.col = db.collection<{ _id: string; at: Date } & Partial<PatternAlertMeta>>("pattern_alerts"); }
+  /** Old alerts expire after 14 days. A failed index never stops the server from starting. */
+  async ensureIndexes(): Promise<void> {
+    try { await this.col.createIndex({ at: 1 }, { expireAfterSeconds: 14 * 86_400 }); } catch (e) { console.warn(`[patterns] expiry index: ${e instanceof Error ? e.message : String(e)}`); }
+    try { await this.col.createIndex({ slug: 1, at: -1 }); } catch (e) { console.warn(`[patterns] slug index: ${e instanceof Error ? e.message : String(e)}`); }
+  }
   async has(key: string): Promise<boolean> { return (await this.col.countDocuments({ _id: key }, { limit: 1 })) > 0; }
-  async add(key: string): Promise<void> { await this.col.updateOne({ _id: key }, { $setOnInsert: { at: new Date() } }, { upsert: true }); }
+  async add(key: string, meta?: PatternAlertMeta): Promise<void> {
+    await this.col.updateOne({ _id: key }, { $setOnInsert: { at: new Date(), ...meta } }, { upsert: true });
+  }
 }
 
 type Candidate = { symbol: string; tf: Timeframe; p: Detected; key: string; price: number; times: PatternTimes };
@@ -235,10 +247,10 @@ export class PatternAlertService {
     try { return await this.deps.seen.has(key); } catch (e) { this.log.warn(`[patterns] seen-check failed: ${e instanceof Error ? e.message : String(e)}`); return false; }
   }
 
-  private async markSeen(key: string): Promise<void> {
+    private async markSeen(key: string, meta?: PatternAlertMeta): Promise<void> {
     this.local.add(key);
     if (this.local.size > 5000) this.local.delete(this.local.values().next().value as string);
-    try { await this.deps.seen.add(key); } catch (e) { this.log.warn(`[patterns] could not save alert marker: ${e instanceof Error ? e.message : String(e)}`); }
+    try { await this.deps.seen.add(key, meta); } catch (e) { this.log.warn(`[patterns] could not save alert marker: ${e instanceof Error ? e.message : String(e)}`); }
   }
 
   /** One scan: detect, filter, send what is new. Returns counts, useful for tests and logs. */
@@ -293,7 +305,10 @@ export class PatternAlertService {
 
       for (const c of fresh.slice(0, this.cfg.maxPerRun)) {
                 const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone, this.cfg.linkBase));
-        if (r === "sent") { await this.markSeen(c.key); result.sent++; }
+                if (r === "sent") {
+          await this.markSeen(c.key, { slug: symbolToSlug(c.symbol), symbol: c.symbol, timeframe: c.tf, pattern: c.p.name, bias: c.p.bias, status: c.p.status, price: c.price, detectedAt: c.times.detected });
+          result.sent++;
+        }
         else if (r === "off") break;
         else result.failed++;                       // not marked, so the next scan tries again
       }
