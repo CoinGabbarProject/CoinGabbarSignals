@@ -284,17 +284,58 @@ export function initPatternCharts(
     }
     if (!host.isConnected) return; // closed while loading
 
-    const light = document.documentElement.dataset.theme === "light";
+    
     const chart = createChart(host, {
       autoSize: true,
-      layout: { background: { color: light ? "#FFFFFF" : "#07182b" }, textColor: light ? "#5B6B80" : "#8ea3b9", fontSize: 10 },
-      grid: { vertLines: { color: light ? "#E6EDF5" : "#10243b" }, horzLines: { color: light ? "#E6EDF5" : "#10243b" } },
-      timeScale: { timeVisible: true, tickMarkFormatter: format.tick },
-      localization: { timeFormatter: format.time },
-      handleScale: false,
-      handleScroll: { vertTouchDrag: false, mouseWheel: false },
+
+      layout: {
+        background: { color: "#FFFFFF" },
+        textColor: "#526277",
+        fontSize: 12,
+        fontFamily: "Inter, system-ui, sans-serif",
+      },
+
+      grid: {
+        vertLines: { color: "#EDF1F6" },
+        horzLines: { color: "#EDF1F6" },
+      },
+
+      rightPriceScale: {
+        borderColor: "#E2E8F0",
+        scaleMargins: {
+          top: 0.12,
+          bottom: 0.12,
+        },
+      },
+
+      timeScale: {
+        timeVisible: true,
+        secondsVisible: false,
+        borderColor: "#E2E8F0",
+        tickMarkFormatter: format.tick,
+      },
+
+      localization: {
+        timeFormatter: format.time,
+      },
+
+      crosshair: {
+        vertLine: {
+          color: "#94A3B8",
+          width: 1,
+          style: 2,
+        },
+        horzLine: {
+          color: "#94A3B8",
+          width: 1,
+          style: 2,
+        },
+      },
+
+      handleScale: true,
+      handleScroll: true,
     });
-    live = { key, chart };
+
 
     const sec = (i: number): UTCTimestamp => Math.floor(candles[i]!.timestamp / 1000) as UTCTimestamp;
     const ref = candles[candles.length - 1]!.close;
