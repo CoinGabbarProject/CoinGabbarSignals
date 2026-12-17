@@ -195,7 +195,7 @@ function buildPatternAnalysis(
   if (volumeRatio >= 1.5) strength += 10;
   if (advanced.adx.adx >= 25) strength += 5;
 
-  if (smc && smc.trend === (bias === "BULLISH" ? "bullish" : "bearish")) {
+  if (bias !== "NEUTRAL" && smc && smc.trend === (bias === "BULLISH" ? "bullish" : "bearish")) {
     strength += 10;
   }
 
