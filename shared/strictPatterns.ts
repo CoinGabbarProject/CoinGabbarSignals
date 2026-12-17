@@ -595,7 +595,8 @@ function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
   }
   const outer = top ? Math.max(p1.price, p2.price) : Math.min(p1.price, p2.price);
   const depth = (Math.min(p1.price * s, p2.price * s) - mid.price * s);
-  if (depth < atr * 2.5) return null;
+    // both peaks / troughs within 10% of the pattern height
+  if (depth < atr * 2.5 || Math.abs(p1.price - p2.price) > depth * 0.1) return null;
 
   // needs a real move into the first peak / trough
   const before = c.slice(Math.max(0, p1.i - 20), p1.i);
