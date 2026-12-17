@@ -13,7 +13,7 @@ class ArticleBoundary extends Component<{ children: ReactNode }, { failed: boole
   override componentDidCatch(error: unknown) {
     console.error("BTC article crashed:", error);
   }
-  render() {
+    override render() {
     return this.state.failed ? (
       <div className="panel">Article failed to load. Please refresh.</div>
     ) : (
