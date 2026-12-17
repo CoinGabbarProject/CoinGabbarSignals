@@ -252,7 +252,8 @@ export function initPatternCharts(
   const closeChart = (): void => {
     if (!live) return;
     const c = card(live.key);
-    live.chart.remove();
+        live.chart.remove();
+    c?.classList.remove("pc-expanded");
     c?.querySelector(".pc-chart")?.remove();
     c?.querySelector(".pc-verify")?.remove();
     const b = c?.querySelector(".pc-btn");
