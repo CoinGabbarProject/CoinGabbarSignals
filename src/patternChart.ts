@@ -445,7 +445,8 @@ export function initPatternCharts(
   }
     function render(container: HTMLElement, items: Found[]): void {
     closeChart();
-    box = container;
+        box = container;
+    box.classList.add("pc-list");
     list = items;
     if (!items.length) {
       container.innerHTML = '<div class="pc-empty">No matching patterns found.</div>';
