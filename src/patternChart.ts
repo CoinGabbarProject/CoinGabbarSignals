@@ -381,6 +381,7 @@ export function initPatternCharts(
     }
             // pattern name, time and tapped candle's OHLC on top of the chart
     host.style.position = "relative";
+        const light = document.documentElement.dataset.theme === "light";
     const tag = document.createElement("div");
     tag.style.cssText = "position:absolute;left:8px;top:6px;z-index:3;pointer-events:none;font-size:10px;font-weight:800;line-height:1.5;padding:4px 8px;border-radius:6px;background:rgba(127,150,180,.18)";
     tag.style.color = light ? "#142235" : "#dbe8f5";
