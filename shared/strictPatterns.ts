@@ -367,32 +367,7 @@ const right = shoulders[2]!;
   // --------------------------------------------------
   // 1-2-3 REVERSAL
   // --------------------------------------------------
-  const h = highs.slice(-2);
-  const l = lows.slice(-2);
 
-  if (h.length === 2 && l.length === 2) {
-    const high1 = h[0]!;
-    const high2 = h[1]!;
-    const low1 = l[0]!;
-    const low2 = l[1]!;
-
-    // Bearish: lower high after a previous high.
-    if (
-      high2.i > low1.i &&
-      high2.price < high1.price - atr * 0.25 &&
-      low1.i > high1.i &&
-      end - high2.i <= 20
-    ) {
-      const confirmed = last.close < low1.price;
-      add(
-        "1-2-3 Bearish Reversal",
-        "BEARISH",
-        [high1, low1, high2],
-        low1.price,
-        confirmed,
-        high2.price
-      );
-    }
 
     // Bullish: higher low after a previous low.
     if (
