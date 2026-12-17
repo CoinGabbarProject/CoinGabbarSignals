@@ -237,6 +237,11 @@ export function initPatternCharts(
   fetchCandles: (symbol: string, tf: string) => Promise<Candle[]>,
   format: Formatters,
 ): void {
+    // Default scanner theme: LIGHT
+  if (!document.documentElement.dataset.theme) {
+    document.documentElement.dataset.theme = "light";
+  }
+
   const style = document.createElement("style");
   style.textContent = CSS;
   document.head.appendChild(style);
