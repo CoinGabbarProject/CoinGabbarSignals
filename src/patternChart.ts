@@ -356,7 +356,8 @@ export function initPatternCharts(
     // same closed candles the server scanned, checked with the same rules
     const used = candles.filter((c) => c.timestamp <= p.detectedAt);
     const found = detectStrictPatterns(used).find((d) => d.name === p.pattern);
-    let first = used.length - 45;
+        // Show the complete fetched candle history by default
+    let first = 0;
 
     if (!found) {
       verify.textContent = "✖ NOT VERIFIED: this pattern does not pass the strict rules on the chart data. Do not rely on it.";
