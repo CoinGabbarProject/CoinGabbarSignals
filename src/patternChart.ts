@@ -363,7 +363,106 @@ export function initPatternCharts(
           <div><span>Last candle</span>${esc(fmtTime(Number(p.detectedAt)))}</div>
           <div><span>${done ? "Confirmed by" : "Confirms on"}</span>${esc(p.confirm ?? "—")}</div>
           <div><span>Invalid on</span>${esc(p.fail ?? "—")}</div>
-        </div><button type="button" class="pc-btn">Show chart</button></div>`;
+                </div>
+
+        ${p.analysis ? `
+        <details class="pc-analysis">
+          <summary>▤ Complete Technical Analysis</summary>
+
+          <h4>01 · Pattern Intelligence</h4>
+          <div class="pcx-grid">
+            <div><span>Category</span>${esc(p.analysis.category)}</div>
+            <div><span>Formation points</span>${esc(p.points ?? 0)}</div>
+            <div><span>Strength score</span>${esc(p.analysis.strength)}/100</div>
+            <div><span>Pattern duration</span>${esc(p.analysis.duration)} candles</div>
+          </div>
+
+          <h4>02 · Technical Indicators</h4>
+          <div class="pcx-grid">
+            <div><span>RSI (14)</span>${esc(p.analysis.indicators.rsi?.toFixed(2) ?? "N/A")} · ${esc(p.analysis.indicators.rsiZone)}</div>
+            <div><span>MACD</span>${esc(p.analysis.indicators.macd)}</div>
+            <div><span>EMA 20</span>${esc(p.analysis.indicators.ema20 ?? "N/A")}</div>
+            <div><span>EMA 50</span>${esc(p.analysis.indicators.ema50 ?? "N/A")}</div>
+            <div><span>SMA 200</span>${esc(p.analysis.indicators.sma200 ?? "N/A")}</div>
+            <div><span>ADX</span>${esc(p.analysis.indicators.adx?.toFixed(2) ?? "N/A")} · ${esc(p.analysis.indicators.adxStrength)}</div>
+            <div><span>ATR</span>${esc(p.analysis.indicators.atr ?? "N/A")}</div>
+            <div><span>VWAP</span>${esc(p.analysis.indicators.vwap ?? "N/A")}</div>
+            <div><span>Bollinger Bands</span>${esc(p.analysis.indicators.bollinger)}</div>
+            <div><span>Stoch RSI</span>${esc(p.analysis.indicators.stochRsi ?? "N/A")}</div>
+          </div>
+
+          <h4>03 · Volume Analysis</h4>
+          <div class="pcx-grid">
+            <div><span>Current volume</span>${esc(p.analysis.volume.current)}</div>
+            <div><span>Average volume</span>${esc(p.analysis.volume.average20.toFixed(2))}</div>
+            <div><span>Volume ratio</span>${esc(p.analysis.volume.ratio.toFixed(2))}×</div>
+            <div><span>Volume status</span>${esc(p.analysis.volume.status)}</div>
+            <div><span>OBV</span>${esc(p.analysis.volume.obv ?? "N/A")}</div>
+            <div><span>OBV divergence</span>${esc(p.analysis.volume.divergence)}</div>
+          </div>
+
+          <h4>04 · Market Structure / SMC</h4>
+          <div class="pcx-grid">
+            <div><span>Structure trend</span>${esc(p.analysis.structure?.trend ?? "Unavailable")}</div>
+            <div><span>Premium / Discount</span>${esc(p.analysis.structure?.zone ?? "Unavailable")}</div>
+            <div><span>Last structure break</span>${esc(p.analysis.structure?.lastBreak?.type ?? "None")}</div>
+            <div><span>Liquidity sweep</span>${esc(p.analysis.structure?.sweep?.side ?? "None")}</div>
+            <div><span>Order block</span>${p.analysis.structure?.orderBlock ? "Detected" : "None"}</div>
+            <div><span>Fair Value Gap</span>${p.analysis.structure?.fvg ? "Detected" : "None"}</div>
+          </div>
+
+          <h4>05 · Support & Resistance</h4>
+          <div class="pcx-grid">
+            <div><span>Nearest support</span>${esc(p.analysis.supportResistance.support ?? "N/A")}</div>
+            <div><span>Nearest resistance</span>${esc(p.analysis.supportResistance.resistance ?? "N/A")}</div>
+          </div>
+
+          <h4>06 · Fibonacci Analysis</h4>
+          <div class="pcx-grid">
+            <div><span>Golden pocket low</span>${esc(p.analysis.fibonacci?.pocketMin ?? "N/A")}</div>
+            <div><span>Golden pocket high</span>${esc(p.analysis.fibonacci?.pocketMax ?? "N/A")}</div>
+            <div><span>Retracement</span>${p.analysis.fibonacci ? (p.analysis.fibonacci.retrace * 100).toFixed(2) + "%" : "N/A"}</div>
+            <div><span>In golden pocket</span>${p.analysis.fibonacci?.inPocket ? "YES" : "NO"}</div>
+          </div>
+
+          <h4>07 · Risk Management</h4>
+          <div class="pcx-grid">
+            <div><span>Entry reference</span>${esc(p.analysis.risk.entry)}</div>
+            <div><span>Stop reference</span>${esc(p.analysis.risk.stop)}</div>
+            <div><span>Target 1 · 2R</span>${esc(p.analysis.risk.target1)}</div>
+            <div><span>Target 2 · 3R</span>${esc(p.analysis.risk.target2)}</div>
+            <div><span>Risk percentage</span>${p.analysis.risk.riskPercent.toFixed(2)}%</div>
+            <div><span>Reward percentage</span>${p.analysis.risk.rewardPercent.toFixed(2)}%</div>
+            <div><span>Risk / Reward</span>1 : ${esc(p.analysis.risk.riskReward)}</div>
+          </div>
+
+          <h4>08 · Multi-Timeframe Analysis</h4>
+          <div class="pcx-grid">
+            <div><span>MTF status</span>Not loaded yet</div>
+            <div><span>Alignment</span>Awaiting MTF calculation</div>
+          </div>
+
+          <h4>09 · Derivatives Analysis</h4>
+          <div class="pcx-grid">
+            <div><span>Open Interest</span>Separate market snapshot required</div>
+            <div><span>Funding Rate</span>Separate market snapshot required</div>
+            <div><span>Long / Short</span>Separate market snapshot required</div>
+            <div><span>Liquidations</span>Separate market snapshot required</div>
+          </div>
+
+          <h4>10 · Historical Performance</h4>
+          <div class="pcx-grid">
+            <div><span>Historical win rate</span>Backtest required</div>
+            <div><span>Expectancy</span>Backtest required</div>
+            <div><span>Maximum drawdown</span>Backtest required</div>
+            <div><span>Average profit</span>Backtest required</div>
+          </div>
+
+        </details>
+        ` : ""}
+
+        <button type="button" class="pc-btn">Show chart</button>
+      </div>`;
     }).join("");
     const key = openKey === undefined ? keyOf(items[0]!) : openKey;
     const target = items.find((p) => keyOf(p) === key);
