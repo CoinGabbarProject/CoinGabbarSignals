@@ -50,7 +50,7 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
     const d = doublePattern(c, top ? swingHighs : swingLows, top, atr);
     if (d) found.push(d);
   }
-  found.push(...detectCandlePatterns(c, atr));
+  
   found.push(...detectRounding(c, atr));
     found.push(...detectSwingSeries(c, swingHighs, swingLows, atr));
 
