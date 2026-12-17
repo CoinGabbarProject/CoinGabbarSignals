@@ -290,51 +290,36 @@ function detectClassicalPatterns(
     return result;
   };
 
-  // --------------------------------------------------
-  // TRIPLE TOP / TRIPLE BOTTOM
-  // --------------------------------------------------
   for (const top of [true, false]) {
-    const swings = top ? highs : lows;
-    const p = swings.slice(-3);
-if (p.length !== 3) continue;
+    const p = (top ? highs : lows).slice(-3);
+    if (p.length !== 3) continue;
+    const [a, b, d] = [p[0]!, p[1]!, p[2]!];
+    const legs = (b.i - a.i) / (d.i - b.i);
+    if (d.i - a.i < 15 || end - d.i > 20 || legs < 0.5 || legs > 2) continue;
 
+    const middle = betweenExtreme(a.i, d.i, top);
+    const prices = [a.price, b.price, d.price];
+    const outer = top ? Math.max(...prices) : Math.min(...prices);
+    const height = Math.abs(outer - middle.price);
+    // all three within 10% of the pattern height
+    if (height < atr * 2.5 || Math.max(...prices) - Math.min(...prices) > height * 0.1) continue;
 
+    const beyond = (x: PCandle): boolean => (top ? x.close < middle.price : x.close > middle.price);
+    const breakAt = c.findIndex((x, i) => i > d.i && beyond(x));
+    if (breakAt >= 0 && (end - breakAt > 4 || !beyond(last))) continue;
+    const broken = c.slice(d.i).some((x) => (top ? x.high > outer + atr * 0.25 : x.low < outer - atr * 0.25));
+    if (broken) continue;
 
-    if (p.length === 3 &&
-        p[2]!.i - p[0]!.i >= 15 &&
-        near(p[0]!.price, p[1]!.price) &&
-        near(p[1]!.price, p[2]!.price)) {
-
-      const middle = betweenExtreme(p[0]!.i, p[2]!.i, top);
-      const outer = top
-        ? Math.max(...p.map(x => x.price))
-        : Math.min(...p.map(x => x.price));
-
-      const confirmed = top
-        ? last.close < middle.price
-        : last.close > middle.price;
-
-      const stillValid = top
-        ? last.high <= outer + atr * 0.25
-        : last.low >= outer - atr * 0.25;
-
-      if (stillValid && Math.abs(outer - middle.price) >= atr * 2) {
-        add(
-          top ? "Triple Top" : "Triple Bottom",
-          top ? "BEARISH" : "BULLISH",
-          p,
-          middle.price,
-          confirmed,
-          outer,
-          [
-            p,
-            [middle, { i: end, price: middle.price }]
-          ]
-        );
-      }
-    }
+    add(
+      top ? "Triple Top" : "Triple Bottom",
+      top ? "BEARISH" : "BULLISH",
+      p,
+      middle.price,
+      breakAt >= 0,
+      outer,
+      [p, [middle, { i: end, price: middle.price }]]
+    );
   }
-
   // --------------------------------------------------
   // HEAD & SHOULDERS / INVERSE HEAD & SHOULDERS
   // --------------------------------------------------
