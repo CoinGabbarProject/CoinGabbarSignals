@@ -659,85 +659,71 @@ function detectExpansionPatterns(
   const last = c[end]!;
   const out: Detected[] = [];
 
-  // --------------------------------------------------
-  // V-TOP / V-BOTTOM
-  // --------------------------------------------------
-  const recentHigh = highs.filter(p => p.i >= end - 15).slice(-1)[0];
-  const recentLow = lows.filter(p => p.i >= end - 15).slice(-1)[0];
+  // ======================================================================
+// V-BOTTOM: two tops at the same level, one sharp bottom. V-TOP is the mirror.
+// ======================================================================
+function vPatterns(c: PCandle[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const out: Detected[] = [];
+  for (const inverse of [false, true]) {
+    const s = inverse ? -1 : 1; // V-Top is the same test on a mirrored chart
+    const hi = (i: number): number => (inverse ? -c[i]!.low : c[i]!.high);
+    const lo = (i: number): number => (inverse ? -c[i]!.high : c[i]!.low);
+    const close = (i: number): number => s * c[i]!.close;
+    let best: Detected | null = null;
+    let bestDepth = 0;
+    for (let B = Math.max(3, end - 19); B <= end - 3; B++) {
+      let max = hi(B - 1);
+      for (let i = Math.max(0, B - 15); i < B; i++) max = Math.max(max, hi(i));
+      // left top = the last candle before the drop that is still within 10% of the high
+      let L = B - 1;
+      while (L > Math.max(0, B - 15) && hi(L) < max - (max - lo(B)) * 0.1) L--;
+      const depth = hi(L) - lo(B);
+      if (B - L < 3 || depth < atr * 4 || depth <= bestDepth) continue;
+      let lowest = true;
+      for (let i = L; i <= end; i++) if (lo(i) < lo(B)) lowest = false;
+      if (!lowest) continue;
 
-  if (recentHigh) {
-    const from = Math.max(0, recentHigh.i - 12);
-    const startPrice = c[from]!.low;
-    const rise = recentHigh.price - startPrice;
-    const fall = recentHigh.price - last.close;
+      // right top: first candle that gets back to the left top (within 10% of depth)
+      let R = B + 1;
+      while (R <= end && hi(R) < hi(L) - depth * 0.1) R++;
+      if (R > end || hi(R) > hi(L) + depth * 0.1 || end - R > 4) continue;
+      const legs = (B - L) / (R - B);
+      if (R - B < 3 || R - B > 15 || legs < 0.6 || legs > 1.67) continue;
 
-    if (
-      recentHigh.i < end &&
-      rise >= atr * 3 &&
-      fall >= atr * 2 &&
-      fall >= rise * 0.35
-    ) {
-      const trigger = recentHigh.price - rise * 0.5;
-      const confirmed = last.close < trigger;
+      // sharp turn: little time near the bottom, no big move against either leg
+      let near = 0;
+      let extreme = close(L);
+      let clean = true;
+      for (let i = L + 1; i < R; i++) {
+        if (close(i) < lo(B) + depth / 3) near++;
+        if (i === B) extreme = close(B);
+        extreme = i < B ? Math.min(extreme, close(i)) : Math.max(extreme, close(i));
+        const against = i < B ? close(i) - extreme : extreme - close(i);
+        if (against > depth * 0.35) clean = false;
+      }
+      for (let i = R; i <= end; i++) if (close(i) < lo(B) + depth * 0.5) clean = false;
+      if (!clean || near / (R - L - 1) > 0.4) continue;
 
-      out.push({
-        name: "V-Top",
-        bias: "BEARISH",
+      const confirmed = close(end) > hi(L);
+      const at = (i: number, v: number): Pt => ({ i, price: s * v });
+      const points = [at(L, hi(L)), at(B, lo(B)), at(R, hi(R))];
+      const rim = price(s * hi(L));
+      bestDepth = depth;
+      best = {
+        name: inverse ? "V-Top" : "V-Bottom",
+        bias: inverse ? "BEARISH" : "BULLISH",
         status: confirmed ? "CONFIRMED" : "FORMING",
-        lines: [[
-          { i: from, price: startPrice },
-          recentHigh,
-          { i: end, price: last.close }
-        ]],
-        touches: [
-          { i: from, price: startPrice },
-          recentHigh,
-          { i: end, price: last.close }
-        ],
-        confirm: confirmed
-          ? `closed below reversal level ${price(trigger)}`
-          : `close below ${price(trigger)}`,
-        fail: `close above ${price(recentHigh.price + atr * 0.25)}`
-      });
+        lines: [points, [at(L, hi(L)), at(end, hi(L))]],
+        touches: points,
+        confirm: `${confirmed ? "Closed" : "Close"} ${inverse ? "below" : "above"} ${rim}`,
+        fail: `Close ${inverse ? "above" : "below"} ${price(s * (hi(L) - depth * 0.5))}`,
+      };
     }
+    if (best) out.push(best);
   }
-
-  if (recentLow) {
-    const from = Math.max(0, recentLow.i - 12);
-    const startPrice = c[from]!.high;
-    const fall = startPrice - recentLow.price;
-    const rise = last.close - recentLow.price;
-
-    if (
-      recentLow.i < end &&
-      fall >= atr * 3 &&
-      rise >= atr * 2 &&
-      rise >= fall * 0.35
-    ) {
-      const trigger = recentLow.price + fall * 0.5;
-      const confirmed = last.close > trigger;
-
-      out.push({
-        name: "V-Bottom",
-        bias: "BULLISH",
-        status: confirmed ? "CONFIRMED" : "FORMING",
-        lines: [[
-          { i: from, price: startPrice },
-          recentLow,
-          { i: end, price: last.close }
-        ]],
-        touches: [
-          { i: from, price: startPrice },
-          recentLow,
-          { i: end, price: last.close }
-        ],
-        confirm: confirmed
-          ? `closed above reversal level ${price(trigger)}`
-          : `close above ${price(trigger)}`,
-        fail: `close below ${price(recentLow.price - atr * 0.25)}`
-      });
-    }
-  }
+  return out;
+}
 
   // --------------------------------------------------
   // BROADENING FORMATION
