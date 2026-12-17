@@ -557,6 +557,102 @@ const right = shoulders[2]!;
 
           
 
+/**
+ * TRIPLE BOTTOM / TRIPLE TOP (mirror image).
+ * Shape: prior move -> bottom 1 -> peak -> bottom 2 -> peak -> bottom 3 -> breakout above the neckline.
+ *  - the 3 bottoms sit on one level (spread <= 20% of the pattern height)
+ *  - the 2 peaks between them form a flat neckline (spread <= 30% of the height)
+ *  - bottoms are evenly spaced in time (gap ratio 0.4 .. 2.5)
+ *  - nothing closes/wicks below the bottoms, price came DOWN into bottom 1
+ * Any 3 of the last 7 swings may be used (not only the last 3), so small wiggles inside a bottom do not hide the pattern.
+ */
+function triplePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): Detected | null {
+  const end = c.length - 1;
+  const d = top ? -1 : 1; // +1 = bottoms, -1 = tops
+  const ext = (i: number): number => (top ? c[i]!.high : c[i]!.low); // the three equal extremes
+  const opp = (i: number): number => (top ? c[i]!.low : c[i]!.high); // the two swings between them
+  const pick = (from: number, to: number): Pt => {
+    let m: Pt = { i: from, price: opp(from) };
+    for (let i = from + 1; i <= to; i++) if ((opp(i) - m.price) * d > 0) m = { i, price: opp(i) };
+    return m;
+  };
+
+  const recent = swings.slice(-7);
+  let best: { score: number; det: Detected } | null = null;
+
+  for (let x = 0; x < recent.length - 2; x++) {
+    for (let y = x + 1; y < recent.length - 1; y++) {
+      for (let z = y + 1; z < recent.length; z++) {
+        const b1 = recent[x]!, b2 = recent[y]!, b3 = recent[z]!;
+        const gap1 = b2.i - b1.i;
+        const gap2 = b3.i - b2.i;
+        if (gap1 < 6 || gap2 < 6 || b3.i - b1.i < 15) continue;
+        const gapRatio = gap1 / gap2;
+        if (gapRatio < 0.4 || gapRatio > 2.5) continue;
+        if (end - b3.i > 20) continue; // too old
+
+        const pk1 = pick(b1.i + 1, b2.i - 1);
+        const pk2 = pick(b2.i + 1, b3.i - 1);
+        const neck = d === 1 ? Math.max(pk1.price, pk2.price) : Math.min(pk1.price, pk2.price);
+        const levels = [b1.price, b2.price, b3.price];
+        const mean = (levels[0]! + levels[1]! + levels[2]!) / 3;
+        const height = Math.abs(neck - mean);
+        if (height < atr * 2.5) continue;
+
+        // THE RATIO: the 3 bottoms must be level, the 2 peaks must be level
+        const spread = Math.max(...levels) - Math.min(...levels);
+        if (spread > height * 0.2) continue;
+        if (Math.abs(pk1.price - pk2.price) > height * 0.3) continue;
+        // both peaks are real rallies, not noise
+        if (Math.abs(Math.min(pk1.price * d, pk2.price * d) - mean * d) < height * 0.6) continue;
+
+        // nothing may break through the bottoms from bottom 1 until now
+        const floor = d === 1 ? Math.min(...levels) : Math.max(...levels);
+        let pierced = false;
+        for (let i = b1.i; i <= end; i++) {
+          if ((floor - ext(i)) * d > atr * 0.25) { pierced = true; break; }
+        }
+        if (pierced) continue;
+
+        // price must have come down (up for the top) into bottom 1
+        const from = Math.max(0, b1.i - 30);
+        let start: Pt | null = null;
+        for (let i = from; i < b1.i; i++) {
+          if (!start || (opp(i) - start.price) * d > 0) start = { i, price: opp(i) };
+        }
+        if (!start || (start.price - (neck - d * height * 0.1)) * d < 0) continue;
+
+        // breakout
+        let breakAt = -1;
+        for (let i = b3.i + 1; i <= end; i++) if ((c[i]!.close - neck) * d > 0) { breakAt = i; break; }
+        if (breakAt >= 0 && (end - breakAt > 4 || (c[end]!.close - neck) * d <= 0)) continue;
+
+        const score = b3.i * 10 - (spread / height) * 100 + (breakAt >= 0 ? 5 : 0);
+        if (best && score <= best.score) continue;
+
+        const path: Pt[] = [start, b1, pk1, b2, pk2, b3];
+        if (end > b3.i) path.push({ i: end, price: c[end]!.close });
+        const neckLine: Pt[] = [{ i: Math.min(start.i, pk1.i), price: neck }, { i: end, price: neck }];
+        best = {
+          score,
+          det: {
+            name: top ? "Triple Top" : "Triple Bottom",
+            bias: top ? "BEARISH" : "BULLISH",
+            status: breakAt >= 0 ? "CONFIRMED" : "FORMING",
+            lines: [path, neckLine],
+            touches: [b1, pk1, b2, pk2, b3],
+            confirm: breakAt >= 0
+              ? `closed ${top ? "below" : "above"} neckline ${price(neck)}`
+              : `close ${top ? "below" : "above"} ${price(neck)}`,
+            fail: `close ${top ? "above" : "below"} ${price(floor)}`,
+          },
+        };
+      }
+    }
+  }
+  return best ? best.det : null;
+}
+
 function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): Detected | null {
   const end = c.length - 1;
   const s = top ? 1 : -1; // flips every comparison for Double Bottom
