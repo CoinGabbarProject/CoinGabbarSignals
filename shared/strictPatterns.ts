@@ -54,6 +54,7 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
     const t = triplePattern(c, top ? swingHighs : swingLows, top, atr);
     if (t) found.push(t);
   }
+  found.push(...reversal123(c, swingHighs, swingLows, atr));
   
     found.push(...detectRounding(c, atr));
   found.push(...vPatterns(c, atr));
