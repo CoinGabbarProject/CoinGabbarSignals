@@ -51,7 +51,8 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
     if (d) found.push(d);
   }
   
-  found.push(...detectRounding(c, atr));
+    found.push(...detectRounding(c, atr));
+  found.push(...vPatterns(c, atr));
     found.push(...detectSwingSeries(c, swingHighs, swingLows, atr));
 
   // Additional classical structures: V reversals, broadening and diamonds
