@@ -43,7 +43,8 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
   if (shape) found.push(shape);
 
   // Additional classical price patterns
-  found.push(...detectClassicalPatterns(c, swingHighs, swingLows, atr));
+  found.push(...detectClassicalPatterns(c, swingHighs, swingLows, atr).filter((d) => !/Head|Cup/.test(d.name)));
+  found.push(...headShoulders(c, swingHighs, swingLows, atr), ...cupHandle(c, swingHighs, swingLows, atr));
 
   for (const top of [true, false]) {
     const d = doublePattern(c, top ? swingHighs : swingLows, top, atr);
@@ -1044,3 +1045,154 @@ function detectSwingSeries(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): 
   return out;
 }
 
+// ---- Head & Shoulders and Cup & Handle: strict shape rules, drawn as arcs ----
+
+/** U / dome from a to b whose tip is at p (one point per candle). */
+function arc(a: Pt, p: Pt, b: Pt): Pt[] {
+  const out: Pt[] = [];
+  for (let i = a.i; i <= b.i; i++) {
+    const side = i <= p.i ? a : b;
+    const t = side.i === p.i ? 0 : (i - p.i) / (side.i - p.i);
+    out.push({ i, price: p.price + (side.price - p.price) * t * t });
+  }
+  return out;
+}
+
+function headShoulders(c: PCandle[], swingHighs: Pt[], swingLows: Pt[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const out: Detected[] = [];
+  for (const inverse of [false, true]) {
+    // the inverse pattern is the same test on a mirrored chart
+    const s = inverse ? -1 : 1;
+    const top = (i: number): number => (inverse ? -c[i]!.low : c[i]!.high);
+    const bottom = (i: number): number => (inverse ? -c[i]!.high : c[i]!.low);
+    const close = (i: number): number => s * c[i]!.close;
+    const peaks = (inverse ? swingLows : swingHighs).map((p) => ({ i: p.i, v: s * p.price }));
+    const lowest = (from: number, to: number): { i: number; v: number } => {
+      let m = { i: from, v: bottom(from) };
+      for (let i = from + 1; i <= to; i++) if (bottom(i) < m.v) m = { i, v: bottom(i) };
+      return m;
+    };
+    let best: Detected | null = null;
+    let bestScore = 0;
+    for (const L of peaks) for (const H of peaks) for (const R of peaks) {
+      if (!(L.i + 5 <= H.i && H.i + 5 <= R.i) || end - R.i > 10 || L.i < 8) continue;
+      const ratio = (H.i - L.i) / (R.i - H.i);
+      if (ratio < 0.5 || ratio > 2) continue;
+      const n1 = lowest(L.i, H.i);
+      const n2 = lowest(H.i, R.i);
+      const slope = (n2.v - n1.v) / (n2.i - n1.i);
+      const neck = (i: number): number => n1.v + slope * (i - n1.i);
+      const height = H.v - neck(H.i);
+      const left = L.v - neck(L.i);
+      const right = R.v - neck(R.i);
+      if (height < atr * 3 || Math.abs(n2.v - n1.v) > height * 0.35) continue;
+      // both shoulders are real bumps, clearly below the head and close to each other
+      if (Math.min(left, right) < height * 0.3 || Math.max(left, right) > height * 0.75) continue;
+      if (Math.abs(L.v - R.v) > height * 0.3 || H.v - Math.max(L.v, R.v) < atr * 1.2) continue;
+      let clean = true;
+      for (let i = L.i; i <= R.i; i++) if (i !== H.i && top(i) >= H.v) clean = false;
+      // a reversal needs a trend to reverse
+      if (!clean || lowest(Math.max(0, L.i - 25), L.i).v > Math.min(n1.v, n2.v) - height * 0.2) continue;
+
+      let breakAt = -1;
+      for (let i = R.i + 1; i <= end; i++) {
+        if (top(i) > R.v + atr * 0.25) clean = false;
+        if (breakAt < 0 && close(i) < neck(i)) breakAt = i;
+      }
+      if (!clean || (breakAt >= 0 && end - breakAt > 4)) continue;
+      const score = height - Math.abs(L.v - R.v);
+      if (score <= bestScore) continue;
+      bestScore = score;
+
+      let start = L.i - 1;
+      while (start > Math.max(0, L.i - (n1.i - L.i) * 2) && bottom(start) > neck(start)) start--;
+      let stop = R.i + 1;
+      while (stop < end && bottom(stop) > neck(stop)) stop++;
+      const at = (i: number, v: number): Pt => ({ i, price: s * v });
+      const N1 = at(n1.i, n1.v);
+      const N2 = at(n2.i, n2.v);
+      const confirmed = breakAt >= 0 && close(end) < neck(end);
+      best = {
+        name: inverse ? "Inverse Head & Shoulders" : "Head & Shoulders",
+        bias: inverse ? "BULLISH" : "BEARISH",
+        status: confirmed ? "CONFIRMED" : "FORMING",
+        lines: [
+          arc(at(start, neck(start)), at(L.i, L.v), N1),
+          arc(N1, at(H.i, H.v), N2),
+          arc(N2, at(R.i, R.v), at(stop, neck(stop))),
+          [at(start, neck(start)), at(end, neck(end))],
+        ],
+        touches: [at(L.i, L.v), N1, at(H.i, H.v), N2, at(R.i, R.v)],
+        confirm: `${confirmed ? "Closed" : "Close"} ${inverse ? "above" : "below"} ${price(s * neck(end))}`,
+        fail: `Close ${inverse ? "below" : "above"} ${price(s * R.v)}`,
+      };
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}
+
+function cupHandle(c: PCandle[], swingHighs: Pt[], swingLows: Pt[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const out: Detected[] = [];
+  for (const inverse of [false, true]) {
+    const s = inverse ? -1 : 1;
+    const top = (i: number): number => (inverse ? -c[i]!.low : c[i]!.high);
+    const bottom = (i: number): number => (inverse ? -c[i]!.high : c[i]!.low);
+    const close = (i: number): number => s * c[i]!.close;
+    const rims = (inverse ? swingLows : swingHighs).map((p) => ({ i: p.i, v: s * p.price }));
+    let best: Detected | null = null;
+    let bestScore = 0;
+    for (const L of rims) for (const R of rims) {
+      const width = R.i - L.i;
+      const handle = end - R.i;
+      if (width < 20 || handle < 4 || handle > Math.min(25, width * 0.6)) continue;
+      let B = { i: L.i + 1, v: bottom(L.i + 1) };
+      for (let i = L.i + 2; i < R.i; i++) if (bottom(i) < B.v) B = { i, v: bottom(i) };
+      const rim = Math.min(L.v, R.v);
+      const depth = rim - B.v;
+      const where = (B.i - L.i) / width;
+      if (depth < atr * 4 || Math.abs(L.v - R.v) > depth * 0.25 || where < 0.25 || where > 0.75) continue;
+      // rounded, not V shaped: a V spends one third of its time in the bottom third, a cup much more
+      let low = 0;
+      let above = 0;
+      for (let i = L.i + 1; i < R.i; i++) {
+        if (close(i) < B.v + depth / 3) low++;
+        if (close(i) > Math.max(L.v, R.v)) above++;
+      }
+      if (above > 0 || low / (width - 1) < 0.42) continue;
+
+      let H = { i: R.i + 1, v: bottom(R.i + 1) };
+      let breakAt = -1;
+      for (let i = R.i + 1; i <= end; i++) {
+        if (breakAt < 0 && close(i) > R.v) breakAt = i;
+        if (breakAt < 0 && bottom(i) < H.v) H = { i, v: bottom(i) };
+      }
+      const drop = R.v - H.v;
+      if (drop < depth * 0.1 || drop > depth * 0.5 || (breakAt >= 0 && end - breakAt > 4)) continue;
+      if (close(end) < H.v) continue;
+      const score = depth + width * atr * 0.05;
+      if (score <= bestScore) continue;
+      bestScore = score;
+
+      const at = (i: number, v: number): Pt => ({ i, price: s * v });
+      const confirmed = breakAt >= 0 && close(end) > R.v;
+      best = {
+        name: inverse ? "Inverted Cup & Handle" : "Cup & Handle",
+        bias: inverse ? "BEARISH" : "BULLISH",
+        status: confirmed ? "CONFIRMED" : "FORMING",
+        lines: [
+          arc(at(L.i, L.v), at(B.i, B.v), at(R.i, R.v)),
+          arc(at(R.i, R.v), at(H.i, H.v), at(end, Math.max(H.v, Math.min(R.v, close(end))))),
+          [at(L.i, R.v), at(end, R.v)],
+        ],
+        touches: [at(L.i, L.v), at(B.i, B.v), at(R.i, R.v), at(H.i, H.v)],
+        confirm: `${confirmed ? "Closed" : "Close"} ${inverse ? "below" : "above"} ${price(s * R.v)}`,
+        fail: `Close ${inverse ? "above" : "below"} ${price(s * H.v)}`,
+      };
+    }
+    if (best) out.push(best);
+  }
+  return out;
+                       }
