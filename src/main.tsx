@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { BtcLiveAnalysisPage } from "./academy/BtcLiveAnalysisPage.js";
 
 class ArticleBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+    override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
