@@ -641,76 +641,7 @@ function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
   };
 }
 
-// ======================================================================
-// MULTI-CANDLE PATTERNS (2 to 5 candles). Single-candle patterns are not used.
-// ======================================================================
-function detectCandlePatterns(c: PCandle[], atr: number): Detected[] {
-  const end = c.length - 1;
-  const out: Detected[] = [];
-  const body = (x: PCandle): number => Math.abs(x.close - x.open);
 
-  // Every rule is written once for the bullish side. For the bearish side the prices are mirrored.
-  for (const s of [1, -1]) {
-    const m: PCandle[] = s === 1 ? c : c.map((x) => ({ open: -x.open, close: -x.close, high: -x.low, low: -x.high }));
-    const k = m[end]!, p = m[end - 1]!, q = m[end - 2]!, r = m[end - 4]!;
-    const green = (x: PCandle): boolean => x.close > x.open;
-    const red = (x: PCandle): boolean => x.close < x.open;
-    const long = (x: PCandle): boolean => body(x) >= atr * 0.8;
-    const mid = (x: PCandle): number => (x.open + x.close) / 2;
-    // move of the 6 candles before the pattern, seen from the mirrored side
-    const prior = (first: number): number => m[first - 1]!.close - m[first - 7]!.close;
-    const fell = (first: number): boolean => prior(first) < -atr * 1.5;
-    const rose = (first: number): boolean => prior(first) > atr * 1.5;
-
-    const add = (bull: string, bear: string, bars: number, stopLow: number): void => {
-      const touches: Pt[] = [];
-      for (let i = end - bars + 1; i <= end; i++) touches.push({ i, price: c[i]!.close });
-      out.push({
-        name: s === 1 ? bull : bear, bias: s === 1 ? "BULLISH" : "BEARISH", status: "CONFIRMED",
-        lines: [], touches, confirm: "candle has closed",
-        fail: `close ${s === 1 ? "below" : "above"} ${price(Math.abs(stopLow))}`,
-      });
-    };
-
-    // 2 candles
-    if (red(p) && green(k) && k.open <= p.close && k.close >= p.open &&
-        body(k) >= body(p) * 1.2 && long(k) && body(p) >= atr * 0.2 && fell(end - 1)) {
-      add("Bullish Engulfing", "Bearish Engulfing", 2, Math.min(k.low, p.low));
-    }
-    // Crypto trades 24/7, so there is no real gap: the open only has to be at or below the last close.
-    if (red(p) && long(p) && green(k) && k.open <= p.close + atr * 0.05 &&
-        k.close > mid(p) && k.close < p.open && fell(end - 1)) {
-      add("Piercing Line", "Dark Cloud Cover", 2, Math.min(k.low, p.low));
-    }
-
-    // 3 candles
-    if (red(q) && long(q) && body(p) <= body(q) * 0.3 && Math.max(p.open, p.close) <= q.close + atr * 0.1 &&
-        green(k) && body(k) >= atr * 0.6 && k.close > mid(q) && fell(end - 2)) {
-      add("Morning Star", "Evening Star", 3, Math.min(q.low, p.low, k.low));
-    }
-    if ([q, p, k].every((x) => green(x) && body(x) >= atr * 0.5 && x.high - x.close <= body(x) * 0.3) &&
-        p.close > q.close && k.close > p.close &&
-        p.open > q.open && p.open <= q.close && k.open > p.open && k.open <= p.close && !rose(end - 2)) {
-      add("Three White Soldiers", "Three Black Crows", 3, q.low);
-    }
-    if (red(q) && long(q) && green(p) && p.open >= q.close && p.close <= q.open &&
-        body(p) <= body(q) * 0.6 && green(k) && k.close > q.open && fell(end - 2)) {
-      add("Three Inside Up", "Three Inside Down", 3, Math.min(q.low, p.low));
-    }
-    if (red(q) && body(q) >= atr * 0.2 && green(p) && p.open <= q.close && p.close >= q.open &&
-        body(p) >= body(q) * 1.2 && long(p) && green(k) && k.close > p.close && fell(end - 2)) {
-      add("Three Outside Up", "Three Outside Down", 3, Math.min(q.low, p.low));
-    }
-
-    // 5 candles
-    const pause = m.slice(end - 3, end);
-    if (green(r) && long(r) && pause.every((x) => body(x) <= body(r) * 0.5 && x.high <= r.high && x.low >= r.low) &&
-        pause[2]!.close < pause[0]!.open && green(k) && long(k) && k.close > r.high && rose(end - 4)) {
-      add("Rising Three Methods", "Falling Three Methods", 5, Math.min(...pause.map((x) => x.low)));
-    }
-  }
-  return out;
-}
 
 
 // ======================================================================
