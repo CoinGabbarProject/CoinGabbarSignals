@@ -534,6 +534,80 @@ const right = shoulders[2]!;
           
 
 /**
+ * 1-2-3 REVERSAL (bullish = "W" shape after a downtrend, bearish = "M" shape after an uptrend).
+ *   Bullish: 1 = swing low (end of the downtrend), 2 = bounce high, 3 = HIGHER low that holds above 1.
+ *   Confirmed when a candle closes beyond point 2 (the confirmation level). Bearish is the mirror image.
+ * Rules: 1-2 is a real leg (>= 2 ATR); 3 retraces 15%..85% of that leg and never reaches 1;
+ *        price actually trended into 1; nothing goes beyond 1 afterwards; a break is only valid if it is fresh.
+ * Points 1-2-3 must be consecutive alternating swings, so unrelated swings cannot be mixed.
+ */
+function reversal123(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const out: Detected[] = [];
+
+  // alternating high / low swing sequence (two highs in a row -> keep the higher one, etc.)
+  const seq: (Pt & { top: boolean })[] = [];
+  const all = [...highs.map((p) => ({ ...p, top: true })), ...lows.map((p) => ({ ...p, top: false }))].sort((x, y) => x.i - y.i);
+  for (const p of all) {
+    const prev = seq[seq.length - 1];
+    if (prev && prev.top === p.top) {
+      if (p.top ? p.price > prev.price : p.price < prev.price) seq[seq.length - 1] = p;
+    } else seq.push(p);
+  }
+
+  for (const bull of [true, false]) {
+    const d = bull ? 1 : -1;
+    for (let k = seq.length - 1; k >= Math.max(2, seq.length - 3); k--) {
+      const p1 = seq[k - 2]!, p2 = seq[k - 1]!, p3 = seq[k]!;
+      if (p1.top === bull || p2.top !== bull || p3.top === bull) continue;
+      if (end - p3.i > 20) continue;
+
+      const leg = (p2.price - p1.price) * d; // size of the 1 -> 2 move
+      if (leg < atr * 2) continue;
+      const held = (p3.price - p1.price) * d; // how far point 3 stays on the safe side of point 1
+      if (held < Math.max(atr * 0.25, leg * 0.15) || held > leg * 0.85) continue;
+
+      // price must have trended INTO point 1 (down for bullish, up for bearish)
+      let start: Pt | null = null;
+      for (let i = Math.max(0, p1.i - 30); i < p1.i; i++) {
+        const v = bull ? c[i]!.high : c[i]!.low;
+        if (!start || (v - start.price) * d > 0) start = { i, price: v };
+      }
+      if (!start || (start.price - p1.price) * d < leg * 0.8) continue;
+
+      // point 1 must hold from then until now
+      let pierced = false;
+      for (let i = p1.i; i <= end; i++) {
+        const v = bull ? c[i]!.low : c[i]!.high;
+        if ((p1.price - v) * d > atr * 0.25) { pierced = true; break; }
+      }
+      if (pierced) continue;
+
+      // confirmation = close beyond point 2 after point 3
+      let breakAt = -1;
+      for (let i = p3.i + 1; i <= end; i++) if ((c[i]!.close - p2.price) * d > 0) { breakAt = i; break; }
+      if (breakAt >= 0 && (end - breakAt > 4 || (c[end]!.close - p2.price) * d <= 0)) continue;
+
+      const path: Pt[] = [start, p1, p2, p3];
+      if (breakAt >= 0 && end > p3.i) path.push({ i: end, price: c[end]!.close });
+      out.push({
+        name: bull ? "1-2-3 Bullish Reversal" : "1-2-3 Bearish Reversal",
+        bias: bull ? "BULLISH" : "BEARISH",
+        status: breakAt >= 0 ? "CONFIRMED" : "FORMING",
+        lines: [path, [{ i: p2.i, price: p2.price }, { i: end, price: p2.price }]],
+        touches: [p1, p2, p3],
+        confirm: breakAt >= 0
+          ? `closed ${bull ? "above" : "below"} confirmation level ${price(p2.price)}`
+          : `close ${bull ? "above" : "below"} ${price(p2.price)}`,
+        fail: `close ${bull ? "below" : "above"} ${price(p3.price)}`,
+      });
+      break; // latest valid set for this direction
+    }
+  }
+  return out;
+}
+
+/**
  * TRIPLE BOTTOM / TRIPLE TOP (mirror image).
  * Shape: prior move -> bottom 1 -> peak -> bottom 2 -> peak -> bottom 3 -> breakout above the neckline.
  *  - the 3 bottoms sit on one level (spread <= 20% of the pattern height)
