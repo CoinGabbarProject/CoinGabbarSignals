@@ -586,7 +586,7 @@ function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
   const end = c.length - 1;
   const s = top ? 1 : -1; // flips every comparison for Double Bottom
   const [p1, p2] = swings.slice(-2);
-  if (!p1 || !p2 || p2.i - p1.i < 10 || Math.abs(p1.price - p2.price) > atr * 0.5) return null;
+  if (!p1 || !p2 || p2.i - p1.i < 10) return null;
 
   let mid: Pt = { i: p1.i, price: top ? c[p1.i]!.low : c[p1.i]!.high };
   for (let i = p1.i; i <= p2.i; i++) {
