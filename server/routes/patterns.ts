@@ -5,6 +5,18 @@ import { createMarketData } from "../engine/okxMarketData.js";
 import { loadScanConfig } from "../config/env.js";
 import { detectStrictPatterns } from "../../shared/strictPatterns.js";
 
+import {
+  calcIndicators,
+  calcAdvanced,
+  calcFib,
+  calcATR,
+} from "../../shared/indicators.js";
+
+import {
+  calcSmc,
+  describeSmc,
+} from "../../shared/smc.js";
+
 const router = Router();
 const market = createMarketData(undefined, true); // wait out an exchange rate limit instead of failing
 
