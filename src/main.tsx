@@ -10,7 +10,7 @@ class ArticleBoundary extends Component<{ children: ReactNode }, { failed: boole
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     console.error("BTC article crashed:", error);
   }
   render() {
