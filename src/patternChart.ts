@@ -5,8 +5,17 @@ import { detectStrictPatterns } from "../shared/strictPatterns";
 type Candle = { timestamp: number; open: number; high: number; low: number; close: number };
 type Formatters = { tick: (time: unknown, type: number) => string; time: (time: unknown) => string };
 type Found = {
-  symbol: string; pattern: string; bias: string; status: string; timeframe: string;
-  price: number; detectedAt: number; confirm?: string; fail?: string; points?: number;
+  symbol: string;
+  pattern: string;
+  bias: string;
+  status: string;
+  timeframe: string;
+  price: number;
+  detectedAt: number;
+  confirm?: string;
+  fail?: string;
+  points?: number;
+  analysis?: any;
 };
 
 
