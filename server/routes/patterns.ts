@@ -26,6 +26,291 @@ const TIMEFRAMES: Timeframe[] = [
 
 const MAX_AGE = 10; // older patterns are not shown
 
+type PatternAnalysis = {
+  category: string;
+  duration: number;
+  strength: number;
+  indicators: {
+    rsi: number | null;
+    rsiZone: string;
+    macd: string;
+    macdHistogram: number | null;
+    ema20: number | null;
+    ema50: number | null;
+    sma200: number | null;
+    adx: number | null;
+    adxStrength: string;
+    atr: number | null;
+    vwap: number | null;
+    bollinger: string;
+    stochRsi: number | null;
+  };
+  volume: {
+    current: number;
+    average20: number;
+    ratio: number;
+    status: string;
+    obv: number | null;
+    divergence: string;
+  };
+  structure: Record<string, unknown> | null;
+  supportResistance: {
+    support: number | null;
+    resistance: number | null;
+  };
+  fibonacci: {
+    pocketMin: number;
+    pocketMax: number;
+    retrace: number;
+    inPocket: boolean;
+  } | null;
+  risk: {
+    entry: number;
+    stop: number;
+    target1: number;
+    target2: number;
+    riskPercent: number;
+    rewardPercent: number;
+    riskReward: number;
+  };
+};
+
+type FoundPattern = {
+  symbol: string;
+  pattern: string;
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  status: "CONFIRMED" | "FORMING";
+  confirm: string;
+  fail: string;
+  points: number;
+  timeframe: string;
+  price: number;
+  detectedAt: number;
+  age: number;
+  analysis: PatternAnalysis | null;
+};
+
+function getPatternCategory(name: string): string {
+  const n = name.toLowerCase();
+
+  if (/double|triple|head|shoulder|rounding|v-top|v-bottom|diamond|1-2-3/.test(n)) {
+    return "REVERSAL";
+  }
+
+  if (/flag|pennant|cup|channel/.test(n)) {
+    return "CONTINUATION";
+  }
+
+  if (/triangle|wedge|rectangle|broadening/.test(n)) {
+    return "CONSOLIDATION";
+  }
+
+  return "CANDLE / OTHER";
+}
+
+function buildPatternAnalysis(
+  candles: Candle[],
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL",
+  confirm: string,
+  fail: string,
+  points: number
+): PatternAnalysis | null {
+  if (candles.length < 60) return null;
+
+  const last = candles[candles.length - 1]!;
+
+  const indicators = calcIndicators(candles);
+  const advanced = calcAdvanced(candles);
+
+  if (!indicators || !advanced) return null;
+
+  const atr = indicators.atr.value;
+
+  const smc = calcSmc(candles, atr);
+
+  const side = bias === "BULLISH" ? 1 : -1;
+
+  const fib = bias === "NEUTRAL"
+    ? null
+    : calcFib(candles, side);
+
+  // Volume analysis
+  const previousVolumes = candles
+    .slice(-21, -1)
+    .map(c => c.volume);
+
+  const average20 = previousVolumes.length
+    ? previousVolumes.reduce((a, b) => a + b, 0) / previousVolumes.length
+    : 0;
+
+  const volumeRatio = average20 > 0
+    ? last.volume / average20
+    : 0;
+
+  // Confirmation / invalidation prices
+  const extractPrice = (value: string): number | null => {
+    const match = value.match(/-?\d+(?:\.\d+)?/);
+    if (!match) return null;
+
+    const n = Number(match[0]);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  };
+
+  const entry = extractPrice(confirm) ?? last.close;
+
+  const support = advanced.levels.nearestSupport?.price ?? null;
+  const resistance = advanced.levels.nearestResistance?.price ?? null;
+
+  const stop = bias === "BULLISH"
+    ? extractPrice(fail) ?? support ?? entry - atr * 1.5
+    : bias === "BEARISH"
+      ? extractPrice(fail) ?? resistance ?? entry + atr * 1.5
+      : entry;
+
+  const risk = Math.abs(entry - stop);
+
+  const direction = bias === "BULLISH" ? 1 : bias === "BEARISH" ? -1 : 0;
+
+  const target1 = entry + direction * risk * 2;
+  const target2 = entry + direction * risk * 3;
+
+  const riskPercent = entry > 0 ? risk / entry * 100 : 0;
+
+  const rewardPercent = entry > 0
+    ? Math.abs(target1 - entry) / entry * 100
+    : 0;
+
+  // Confluence score. This is NOT a historical win rate.
+  let strength = 40;
+
+  if (bias === "BULLISH" && indicators.ema20 > indicators.ema50) strength += 10;
+  if (bias === "BEARISH" && indicators.ema20 < indicators.ema50) strength += 10;
+
+  if (bias === "BULLISH" && indicators.macd.histogram > 0) strength += 10;
+  if (bias === "BEARISH" && indicators.macd.histogram < 0) strength += 10;
+
+  if (bias === "BULLISH" && indicators.rsi.value > 50 && indicators.rsi.value < 70) strength += 10;
+  if (bias === "BEARISH" && indicators.rsi.value < 50 && indicators.rsi.value > 30) strength += 10;
+
+  if (volumeRatio >= 1.5) strength += 10;
+  if (advanced.adx.adx >= 25) strength += 5;
+
+  if (smc && smc.trend === (bias === "BULLISH" ? "bullish" : "bearish")) {
+    strength += 10;
+  }
+
+  strength = Math.max(0, Math.min(100, strength));
+
+  const structure = smc
+    ? describeSmc(smc, "PATTERN_SCANNER", 0, side as 1 | -1, last.close, atr)
+    : null;
+
+  return {
+    category: "OTHER",
+    duration: points,
+    strength,
+
+    indicators: {
+      rsi: indicators.rsi.value,
+      rsiZone: indicators.rsi.zone,
+      macd: indicators.macd.crossover,
+      macdHistogram: indicators.macd.histogram,
+      ema20: indicators.ema20,
+      ema50: indicators.ema50,
+      sma200: indicators.sma200,
+      adx: advanced.adx.adx,
+      adxStrength: advanced.adx.strength,
+      atr,
+      vwap: indicators.vwap.value,
+      bollinger: indicators.bollinger.context,
+      stochRsi: advanced.stochRsi.k,
+    },
+
+    volume: {
+      current: last.volume,
+      average20,
+      ratio: volumeRatio,
+      status: volumeRatio >= 1.5
+        ? "HIGH"
+        : volumeRatio >= 1
+          ? "NORMAL"
+          : "LOW",
+      obv: advanced.obv.value,
+      divergence: advanced.obv.divergence,
+    },
+
+    structure,
+
+    supportResistance: {
+      support,
+      resistance,
+    },
+
+    fibonacci: fib ? {
+      pocketMin: fib.pocketMin,
+      pocketMax: fib.pocketMax,
+      retrace: fib.retrace,
+      inPocket: fib.inPocket,
+    } : null,
+
+    risk: {
+      entry,
+      stop,
+      target1,
+      target2,
+      riskPercent,
+      rewardPercent,
+      riskReward: risk > 0 ? 2 : 0,
+    },
+  };
+}
+
+function detectPatterns(
+  symbol: string,
+  candles: Candle[],
+  timeframe: Timeframe
+): FoundPattern[] {
+  const last = candles[candles.length - 1];
+  if (!last) return [];
+
+  return detectStrictPatterns(candles)
+    .map(p => ({
+      p,
+      age: p.touches.length
+        ? candles.length - 1 - Math.max(...p.touches.map(t => t.i))
+        : 0,
+    }))
+    .filter(x => x.age <= MAX_AGE)
+    .map(({ p, age }) => {
+      const analysis = buildPatternAnalysis(
+        candles,
+        p.bias,
+        p.confirm,
+        p.fail,
+        p.touches.length
+      );
+
+      if (analysis) {
+        analysis.category = getPatternCategory(p.name);
+      }
+
+      return {
+        symbol,
+        pattern: p.name,
+        bias: p.bias,
+        status: p.status,
+        confirm: p.confirm,
+        fail: p.fail,
+        points: p.touches.length,
+        timeframe,
+        price: last.close,
+        detectedAt: last.timestamp,
+        age,
+        analysis,
+      };
+    });
+}
+
 type FoundPattern = {
   symbol: string;
   pattern: string;
