@@ -46,9 +46,13 @@ export function detectStrictPatterns(all: PCandle[]): Detected[] {
   found.push(...detectClassicalPatterns(c, swingHighs, swingLows, atr).filter((d) => !/Head|Cup/.test(d.name)));
   found.push(...headShoulders(c, swingHighs, swingLows, atr), ...cupHandle(c, swingHighs, swingLows, atr));
 
-  for (const top of [true, false]) {
+    for (const top of [true, false]) {
     const d = doublePattern(c, top ? swingHighs : swingLows, top, atr);
     if (d) found.push(d);
+  }
+  for (const top of [true, false]) {
+    const t = triplePattern(c, top ? swingHighs : swingLows, top, atr);
+    if (t) found.push(t);
   }
   
     found.push(...detectRounding(c, atr));
