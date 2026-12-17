@@ -129,6 +129,44 @@ const CSS = `
   color:var(--muted,#8ea3b9);
   font-size:12px;
 }
+
+.pc-analysis{
+  margin-top:12px;
+  border:1px solid var(--line,#18314e);
+  border-radius:10px;
+  background:rgba(100,130,160,.06);
+  padding:10px;
+}
+.pc-analysis summary{
+  cursor:pointer;
+  font-size:11px;
+  font-weight:800;
+  color:var(--accent,#36b8ff);
+  padding:5px;
+}
+.pc-analysis h4{
+  font-size:10px;
+  margin:16px 0 8px;
+  padding-bottom:7px;
+  border-bottom:1px solid var(--line,#18314e);
+  color:var(--text,#dbe8f5);
+}
+.pc-analysis .pcx-grid{
+  margin-bottom:10px;
+}
+.pc-analysis .pcx-grid>div{
+  background:rgba(100,130,160,.09);
+  border:1px solid rgba(120,150,180,.08);
+}
+.pc-analysis[open]{
+  padding-bottom:14px;
+}
+@media(max-width:600px){
+  .pc-analysis .pcx-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+
 @media(max-width:600px){
   .pc-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));padding:10px;gap:10px}
   .pc-search{grid-column:span 2}
