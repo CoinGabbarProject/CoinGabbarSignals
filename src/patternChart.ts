@@ -263,8 +263,9 @@ export function initPatternCharts(
   async function openChart(p: Found): Promise<void> {
     const key = keyOf(p);
     const el = card(key);
-    if (!el) return;
+        if (!el) return;
     closeChart();
+    el.classList.add("pc-expanded");
     const host = document.createElement("div");
     host.className = "pc-chart";
     const verify = document.createElement("div");
