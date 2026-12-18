@@ -77,6 +77,7 @@ type PatternAnalysis = {
 };
 
 type FoundPattern = {
+  id: string;
   symbol: string;
   pattern: string;
   bias: "BULLISH" | "BEARISH" | "NEUTRAL";
