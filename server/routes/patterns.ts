@@ -1,5 +1,6 @@
 
 import { Router } from "express";
+import { getMongoDB } from "../db/mongodb.js";
 import type { Candle, Timeframe } from "../../shared/market.js";
 import { createMarketData } from "../engine/okxMarketData.js";
 import { loadScanConfig } from "../config/env.js";
