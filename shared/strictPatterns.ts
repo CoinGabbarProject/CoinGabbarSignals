@@ -739,6 +739,95 @@ function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
 // V-TOP / V-BOTTOM / BROADENING / DIAMOND PATTERNS
 // ======================================================================
 
+/**
+ * BROADENING FORMATION (megaphone): the swings ALTERNATE high - low - high - low - high (5 or 6 pivots),
+ * every new high is higher and every new low is lower, so the two boundary lines DIVERGE.
+ *  - pivots must alternate (two lows in a row, e.g. 1-2 of a plain rally, are NOT a megaphone)
+ *  - each high >= 0.3 ATR above the previous high, each low >= 0.3 ATR below the previous low
+ *  - middle pivots sit on the line joining the first and last pivot of that side
+ *  - swings get bigger: the last leg is at least 1.15x the first leg, width at the end >= 1.4x width at the start
+ *  - price stays between the two lines (a break is only allowed in the last 4 candles)
+ */
+function broadeningFormation(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detected[] {
+  const end = c.length - 1;
+  const from = Math.max(0, end - 70);
+  const all = [...highs.map((p) => ({ ...p, top: true })), ...lows.map((p) => ({ ...p, top: false }))]
+    .filter((p) => p.i >= from)
+    .sort((a, b) => a.i - b.i);
+  const seq: (Pt & { top: boolean })[] = [];
+  for (const p of all) {
+    const prev = seq[seq.length - 1];
+    if (prev && prev.top === p.top) {
+      if (p.top ? p.price > prev.price : p.price < prev.price) seq[seq.length - 1] = p;
+    } else seq.push(p);
+  }
+
+  for (const n of [6, 5]) {
+    if (seq.length < n) continue;
+    const pts = seq.slice(seq.length - n);
+    const hi = pts.filter((p) => p.top);
+    const lo = pts.filter((p) => !p.top);
+    const first = pts[0]!;
+    const lastPt = pts[n - 1]!;
+    if (end - lastPt.i > 20 || lastPt.i - first.i < 15) continue;
+    if (hi.length < 2 || lo.length < 2 || hi.length + lo.length < 5) continue;
+
+    const step = atr * 0.3;
+    let widening = true;
+    for (let k = 1; k < hi.length; k++) if (hi[k]!.price < hi[k - 1]!.price + step) widening = false;
+    for (let k = 1; k < lo.length; k++) if (lo[k]!.price > lo[k - 1]!.price - step) widening = false;
+    if (!widening) continue;
+
+    // boundary lines through the first and last pivot of each side
+    const line = (a: Pt, b: Pt) => (i: number): number => a.price + ((b.price - a.price) / (b.i - a.i)) * (i - a.i);
+    const upper = line(hi[0]!, hi[hi.length - 1]!);
+    const lower = line(lo[0]!, lo[lo.length - 1]!);
+    let fits = true;
+    for (const p of hi) if (Math.abs(p.price - upper(p.i)) > atr * 0.8) fits = false;
+    for (const p of lo) if (Math.abs(p.price - lower(p.i)) > atr * 0.8) fits = false;
+    if (!fits) continue;
+
+    // swings grow
+    const legs: number[] = [];
+    for (let k = 1; k < n; k++) legs.push(Math.abs(pts[k]!.price - pts[k - 1]!.price));
+    if (Math.min(...legs) < atr * 1.0) continue;
+    if (legs[legs.length - 1]! < legs[0]! * 1.15) continue;
+    const w0 = upper(first.i) - lower(first.i);
+    const w1 = upper(lastPt.i) - lower(lastPt.i);
+    if (w0 <= 0 || w1 < w0 * 1.4) continue;
+
+    // price stays inside the lines, except a fresh break at the very end
+    let inside = true;
+    for (let i = first.i; i <= end - 4; i++) {
+      if (c[i]!.close > upper(i) + atr * 0.3 || c[i]!.close < lower(i) - atr * 0.3) { inside = false; break; }
+    }
+    if (!inside) continue;
+
+    const up = c[end]!.close > upper(end);
+    const down = c[end]!.close < lower(end);
+    const confirmed = up || down;
+    const startI = Math.min(hi[0]!.i, lo[0]!.i);
+    return [{
+      name: "Broadening Formation",
+      bias: up ? "BULLISH" : down ? "BEARISH" : "NEUTRAL",
+      status: confirmed ? "CONFIRMED" : "FORMING",
+      lines: [
+        [{ i: startI, price: upper(startI) }, { i: end, price: upper(end) }],
+        [{ i: startI, price: lower(startI) }, { i: end, price: lower(end) }],
+        pts, // the zigzag through all alternating pivots
+      ],
+      touches: pts,
+      confirm: confirmed
+        ? up ? `closed above ${price(upper(end))}` : `closed below ${price(lower(end))}`
+        : `close outside ${price(lower(end))} - ${price(upper(end))}`,
+      fail: confirmed
+        ? up ? `close below ${price(lower(end))}` : `close above ${price(upper(end))}`
+        : "close outside the opposite boundary",
+    }];
+  }
+  return [];
+}
+
 function detectExpansionPatterns(
   c: PCandle[],
   highs: Pt[],
