@@ -360,7 +360,10 @@ async function scanAll(symbols: string[], timeframe: Timeframe): Promise<Scan> {
 // PATTERN HISTORY - 30 DAY MONGODB RETENTION
 // ==========================================
 
-const HISTORY_DAYS = 30;
+const HISTORY_DAYS = Math.max(
+  1,
+  Math.min(30, Number(process.env.PATTERN_HISTORY_DAYS) || 30)
+);
 const HISTORY_MS = HISTORY_DAYS * 24 * 60 * 60 * 1000;
 
 let historyIndexesReady = false;
