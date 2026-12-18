@@ -8694,10 +8694,356 @@ const render = () => {
     return biasOK && groupOK && statusOK && searchOK;
   });
 
-  if (window.CGSRenderPatterns) {
-    window.CGSRenderPatterns(tbody, filtered);
+  // =======================================
+// MODERN CLICKABLE PATTERN TIMELINE LIST
+// =======================================
+
+const daysFilter = document.getElementById("pattern-days");
+const days = Number(daysFilter?.value || 30);
+const cutoff = Date.now() - days * 86400000;
+
+const recent = filtered
+  .filter(p => Number(p.detectedAt) >= cutoff)
+  .sort((a, b) => Number(b.detectedAt) - Number(a.detectedAt));
+
+const visible = recent.slice(0, 15);
+
+const timeAgo = value => {
+  const timestamp = Number(value);
+  if (!Number.isFinite(timestamp)) return "Recently";
+
+  const minutes = Math.max(
+    0,
+    Math.floor((Date.now() - timestamp) / 60000)
+  );
+
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return minutes + " min ago";
+
+  const hours = Math.floor(minutes / 60);
+
+  if (hours < 24) return hours + " hours ago";
+
+  return Math.floor(hours / 24) + " days ago";
+};
+
+const coinIcon = symbol => {
+  const coin = String(symbol || "").replace(/USDT$/, "");
+
+  return coin.slice(0, 3).toUpperCase();
+};
+
+const statusBadge = status => {
+  if (status === "CONFIRMED") {
+    return `
+      <span class="latest-status confirmed">
+        ✓ CONFIRMED
+      </span>
+    `;
+  }
+
+  return `
+    <span class="latest-status forming">
+      ◷ FORMING
+    </span>
+  `;
+};
+
+const css = `
+<style>
+.pc-list {
+  display:flex!important;
+  flex-direction:column;
+  gap:0!important;
+  background:#fff;
+  border:1px solid #e4eaf2;
+  border-radius:14px;
+  overflow:hidden;
+}
+
+.pc-latest-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:15px;
+  gap:8px;
+  border-bottom:1px solid #e8edf4;
+}
+
+.pc-latest-title h3 {
+  margin:0;
+  color:#172b45;
+  font-size:16px;
+  font-weight:800;
+}
+
+.pc-latest-live {
+  color:#07966a;
+  font-size:11px;
+  font-weight:750;
+}
+
+.pc-latest-row {
+  width:100%;
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) auto 22px;
+  align-items:center;
+  gap:10px;
+  padding:13px;
+  border:0;
+  border-bottom:1px solid #edf1f6;
+  background:#fff;
+  text-align:left;
+  cursor:pointer;
+  transition:background .2s, transform .2s;
+}
+
+.pc-latest-row:hover {
+  background:#f4f8ff;
+}
+
+.pc-latest-row:active {
+  transform:scale(.995);
+}
+
+.pc-coin-icon {
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#edf3ff;
+  color:#2563eb;
+  font-size:11px;
+  font-weight:850;
+}
+
+.pc-latest-info {
+  min-width:0;
+}
+
+.pc-latest-pair {
+  color:#172b45;
+  font-size:13px;
+  font-weight:800;
+}
+
+.pc-latest-pattern {
+  margin-top:4px;
+  color:#64748b;
+  font-size:11px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+
+.pc-latest-time {
+  display:block;
+  margin-top:5px;
+  color:#94a3b8;
+  font-size:10px;
+}
+
+.latest-status {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  white-space:nowrap;
+  border-radius:30px;
+  padding:7px 10px;
+  font-size:9px;
+  font-weight:850;
+}
+
+.latest-status.confirmed {
+  color:#07864f;
+  background:#dcfce9;
+}
+
+.latest-status.forming {
+  color:#1d64d8;
+  background:#e5efff;
+}
+
+.pc-latest-arrow {
+  color:#52709c;
+  font-size:20px;
+  font-weight:700;
+}
+
+.pc-latest-footer {
+  padding:13px;
+  text-align:center;
+  background:#f4f7ff;
+  color:#2563eb;
+  font-weight:800;
+  font-size:12px;
+}
+
+.pc-detail-back {
+  margin-bottom:12px;
+  padding:10px 15px;
+  border:1px solid #dce6f1;
+  border-radius:8px;
+  background:#fff;
+  color:#2563eb;
+  font-weight:750;
+  cursor:pointer;
+}
+
+@media(max-width:600px) {
+  .pc-latest-row {
+    grid-template-columns:34px minmax(0,1fr) auto 14px;
+    gap:7px;
+    padding:11px 8px;
+  }
+
+  .pc-coin-icon {
+    width:32px;
+    height:32px;
+    font-size:9px;
+  }
+
+  .pc-latest-pair {
+    font-size:11px;
+  }
+
+  .pc-latest-pattern {
+    font-size:10px;
+  }
+
+  .latest-status {
+    font-size:8px;
+    padding:6px 7px;
+  }
+}
+</style>
+`;
+
+const listHTML = visible.map(p => `
+  <button
+    type="button"
+    class="pc-latest-row"
+    data-pattern-open="${escapeHtml(p.id || "")}"
+    aria-label="Open ${escapeHtml(p.symbol)} ${escapeHtml(p.pattern)} details"
+  >
+    <span class="pc-coin-icon">
+      ${escapeHtml(coinIcon(p.symbol))}
+    </span>
+
+    <span class="pc-latest-info">
+      <span class="pc-latest-pair">
+        ${escapeHtml(String(p.symbol).replace(/USDT$/, "/USDT"))}
+      </span>
+
+      <span class="pc-latest-pattern">
+        ${escapeHtml(p.pattern)} · ${escapeHtml(p.timeframe)}
+      </span>
+
+      <span class="pc-latest-time">
+        ${timeAgo(p.detectedAt)}
+      </span>
+    </span>
+
+    ${statusBadge(p.status)}
+
+    <span class="pc-latest-arrow">›</span>
+  </button>
+`).join("");
+
+tbody.classList.remove("pc-list");
+
+tbody.innerHTML = css + `
+  <div class="pc-latest-title">
+    <h3>⚡ Latest Detected Patterns</h3>
+    <span class="pc-latest-live">● Live Updates</span>
+  </div>
+
+  ${listHTML || `
+    <div class="pc-empty">
+      No patterns found for selected filters.
+    </div>
+  `}
+
+  <div class="pc-latest-footer">
+    Showing ${visible.length} of ${recent.length} patterns
+    · View All Patterns
+  </div>
+`;
+
+status.textContent =
+  `${recent.length} historical patterns · Last ${days} days`;
+
+// Entire list row is clickable.
+tbody.onclick = async event => {
+  const back = event.target.closest("[data-pattern-back]");
+
+  if (back) {
+    const url = new URL(location.href);
+    url.searchParams.delete("patternId");
+    history.pushState({}, "", url);
+    render();
     return;
   }
+
+  const row = event.target.closest("[data-pattern-open]");
+
+  if (!row) return;
+
+  const id = row.dataset.patternOpen;
+
+  if (!id) return;
+
+  const selected = patterns.find(p => String(p.id) === id);
+
+  if (!selected) {
+    status.textContent = "Pattern record not found.";
+    return;
+  }
+
+  try {
+    status.textContent = "Loading pattern details...";
+
+    const detailResponse = await fetch(
+      API + "/patterns/history/" + encodeURIComponent(id)
+    );
+
+    if (!detailResponse.ok) {
+      throw new Error("Unable to load pattern details");
+    }
+
+    const detailData = await detailResponse.json();
+    const pattern = detailData.pattern;
+
+    const url = new URL(location.href);
+    url.searchParams.set("patternId", id);
+
+    history.pushState({}, "", url);
+
+    // Reuse the existing full pattern chart and analysis renderer.
+    if (window.CGSRenderPatterns) {
+      window.CGSRenderPatterns(tbody, [pattern]);
+
+      const backButton = document.createElement("button");
+
+      backButton.type = "button";
+      backButton.className = "pc-detail-back";
+      backButton.dataset.patternBack = "1";
+      backButton.textContent = "← Back to Latest Patterns";
+
+      tbody.prepend(backButton);
+    } else {
+      throw new Error("Pattern chart renderer unavailable");
+    }
+
+    status.textContent = "Pattern details loaded.";
+
+  } catch (error) {
+    console.error("Pattern detail:", error);
+    status.textContent = error.message;
+  }
+};
+
+return;
 
   tbody.innerHTML = filtered.length
     ? filtered.map(p => `
