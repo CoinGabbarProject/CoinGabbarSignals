@@ -8615,9 +8615,30 @@ const statusFilter = document.getElementById("pattern-confirm");const searchInpu
         throw new Error(result.error || "Pattern scan failed");
       }
 
-                  const patterns = Array.isArray(result.patterns)
-        ? result.patterns
-        : [];
+                  let patterns = Array.isArray(result.patterns)
+  ? result.patterns
+  : [];
+
+// Load saved patterns from MongoDB.
+try {
+  const historyResponse = await fetch(
+    API + "/patterns/history?days=30&limit=100"
+  );
+
+  if (historyResponse.ok) {
+    const historyData = await historyResponse.json();
+
+    if (historyData.success && Array.isArray(historyData.patterns)) {
+      patterns = historyData.patterns;
+    }
+  }
+} catch (historyError) {
+  console.warn("Pattern history unavailable:", historyError);
+}
+
+patterns.sort((a, b) =>
+  Number(b.detectedAt) - Number(a.detectedAt)
+);
 
       const clean = v => String(v || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       const wanted = clean(link.get("symbol"));
