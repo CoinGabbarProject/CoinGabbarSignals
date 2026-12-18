@@ -8965,10 +8965,16 @@ tbody.innerHTML = css + `
     </div>
   `}
 
-  <div class="pc-latest-footer">
-    Showing ${visible.length} of ${recent.length} patterns
-    · View All Patterns
-  </div>
+    ${recent.length > 15 ? `
+    <button type="button" class="pc-latest-footer" data-pattern-showall="1">
+      Showing ${visible.length} of ${recent.length} patterns
+      · ${showAll ? "Show Less" : "View All Patterns"}
+    </button>
+  ` : `
+    <div class="pc-latest-footer">
+      Showing ${visible.length} of ${recent.length} patterns
+    </div>
+  `}
 `;
 
 status.textContent =
