@@ -302,6 +302,7 @@ function detectPatterns(
       }
 
       return {
+        id: `${symbol}|${timeframe}|${p.name}|${p.bias}|${anchorAt}`,
         symbol,
         pattern: p.name,
         bias: p.bias,
