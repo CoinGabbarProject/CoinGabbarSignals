@@ -368,6 +368,11 @@ const HISTORY_MS = HISTORY_DAYS * 24 * 60 * 60 * 1000;
 
 let historyIndexesReady = false;
 
+// Pattern ids are strings (not ObjectIds), so type the collection accordingly.
+type PatternHistoryDoc = { _id: string } & Record<string, any>;
+const historyCollection = () =>
+  getMongoDB().collection<PatternHistoryDoc>("pattern_history");
+
 async function savePatternHistory(patterns: FoundPattern[]) {
   const collection = getMongoDB().collection("pattern_history");
 
