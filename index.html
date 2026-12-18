@@ -8758,6 +8758,28 @@ const recent = filtered
   .filter(p => Number(p.detectedAt) >= cutoff)
   .sort((a, b) => Number(b.detectedAt) - Number(a.detectedAt));
 
+// Sort order (common = how often a pattern appears in the current results).
+const sortMode = sortFilter ? sortFilter.value : "NEWEST";
+if (sortMode !== "NEWEST") {
+  const freq = {};
+  recent.forEach(p => {
+    freq[p.pattern] = (freq[p.pattern] || 0) + 1;
+  });
+
+  const byTime = (a, b) => Number(b.detectedAt) - Number(a.detectedAt);
+  const byName = (a, b) => String(a.pattern).localeCompare(String(b.pattern));
+
+  if (sortMode === "OLDEST") {
+    recent.sort((a, b) => byTime(b, a));
+  } else if (sortMode === "COMMON") {
+    recent.sort((a, b) => freq[b.pattern] - freq[a.pattern] || byName(a, b) || byTime(a, b));
+  } else if (sortMode === "RARE") {
+    recent.sort((a, b) => freq[a.pattern] - freq[b.pattern] || byName(a, b) || byTime(a, b));
+  } else if (sortMode === "AZ") {
+    recent.sort((a, b) => byName(a, b) || byTime(a, b));
+  }
+}
+
 const showAll = window.__pcShowAll === true;
 const visible = showAll ? recent : recent.slice(0, 15);
 
