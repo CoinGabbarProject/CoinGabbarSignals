@@ -908,6 +908,7 @@ function vPatterns(c: PCandle[], atr: number): Detected[] {
   // BROADENING FORMATION
   // Higher highs + lower lows
   // --------------------------------------------------
+    out.push(...broadeningFormation(c, highs, lows, atr));
   const bh = highs.filter(p => p.i >= end - 55).slice(-3);
   const bl = lows.filter(p => p.i >= end - 55).slice(-3);
 
