@@ -370,24 +370,7 @@ const right = shoulders[2]!;
   // --------------------------------------------------
 
 
-    // Bullish: higher low after a previous low.
-    if (
-      low2.i > high1.i &&
-      low2.price > low1.price + atr * 0.25 &&
-      high1.i > low1.i &&
-      end - low2.i <= 20
-    ) {
-      const confirmed = last.close > high1.price;
-      add(
-        "1-2-3 Bullish Reversal",
-        "BULLISH",
-        [low1, high1, low2],
-        high1.price,
-        confirmed,
-        low2.price
-      );
-    }
-  }
+
 
   // --------------------------------------------------
   // BULL FLAG / BEAR FLAG / PENNANTS
