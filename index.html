@@ -9192,7 +9192,16 @@ return;
         </div>
       `;
 
-      render();
+            render();
+
+      // The symbol from the link is only a one-time prefill: show its
+      // results, then empty the search box and remove it from the URL.
+      if (searchInput && searchInput.dataset.fromLink === "1" && searchInput.value) {
+        searchInput.value = "";
+        const cleanUrl = new URL(location.href);
+        cleanUrl.searchParams.delete("symbol");
+        history.replaceState({}, "", cleanUrl);
+      }
 
 // Restore selected pattern after direct URL access or refresh.
 const requestedPatternId =
