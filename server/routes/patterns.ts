@@ -356,6 +356,178 @@ async function scanAll(symbols: string[], timeframe: Timeframe): Promise<Scan> {
   return out;
 }
 
+// ==========================================
+// PATTERN HISTORY - 30 DAY MONGODB RETENTION
+// ==========================================
+
+const HISTORY_DAYS = 30;
+const HISTORY_MS = HISTORY_DAYS * 24 * 60 * 60 * 1000;
+
+let historyIndexesReady = false;
+
+async function savePatternHistory(patterns: FoundPattern[]) {
+  const collection = getMongoDB().collection("pattern_history");
+
+  if (!historyIndexesReady) {
+    await collection.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0 }
+    );
+
+    await collection.createIndex({
+      detectedAt: -1
+    });
+
+    await collection.createIndex({
+      symbol: 1,
+      timeframe: 1,
+      status: 1
+    });
+
+    historyIndexesReady = true;
+  }
+
+  const now = new Date();
+
+  for (const p of patterns) {
+    const {
+      id,
+      detectedAt: candleTimestamp,
+      ...patternData
+    } = p;
+
+    await collection.updateOne(
+      { _id: id },
+      {
+        $set: {
+          ...patternData,
+          id,
+          candleTimestamp,
+          lastSeenAt: now,
+          updatedAt: now
+        },
+
+        $setOnInsert: {
+          detectedAt: now,
+          expiresAt: new Date(now.getTime() + HISTORY_MS),
+          createdAt: now
+        }
+      },
+      { upsert: true }
+    );
+  }
+}
+
+// GET /api/v1/patterns/history
+// Returns the last 30 days of saved patterns.
+
+router.get("/patterns/history", async (req, res) => {
+  try {
+    const collection = getMongoDB().collection("pattern_history");
+
+    const days = Math.min(
+      30,
+      Math.max(1, Number(req.query.days) || 30)
+    );
+
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(req.query.limit) || 50)
+    );
+
+    const filter: Record<string, any> = {
+      detectedAt: {
+        $gte: new Date(Date.now() - days * 86400000)
+      }
+    };
+
+    if (req.query.symbol) {
+      filter.symbol = String(req.query.symbol).toUpperCase();
+    }
+
+    if (req.query.timeframe) {
+      filter.timeframe = String(req.query.timeframe);
+    }
+
+    if (req.query.bias) {
+      filter.bias = String(req.query.bias).toUpperCase();
+    }
+
+    if (req.query.status) {
+      filter.status = String(req.query.status).toUpperCase();
+    }
+
+    const [records, total] = await Promise.all([
+      collection.find(filter)
+        .sort({ detectedAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .toArray(),
+
+      collection.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      days,
+      page,
+      limit,
+      total,
+      pages: Math.ceil(total / limit),
+      patterns: records.map(record => ({
+        ...record,
+        id: String(record._id),
+        detectedAt: record.candleTimestamp ?? new Date(record.detectedAt).getTime()
+      }))
+    });
+
+  } catch (error) {
+    console.error("[pattern history]", error);
+
+    res.status(500).json({
+      success: false,
+      error: "Unable to load pattern history"
+    });
+  }
+});
+
+// GET /api/v1/patterns/history/:id
+// Returns one exact pattern record.
+
+router.get("/patterns/history/:id", async (req, res) => {
+  try {
+    const record = await getMongoDB()
+      .collection("pattern_history")
+      .findOne({ _id: req.params.id });
+
+    if (!record) {
+      return res.status(404).json({
+        success: false,
+        error: "Pattern not found or expired"
+      });
+    }
+
+    res.json({
+      success: true,
+      pattern: {
+        ...record,
+        id: String(record._id),
+        detectedAt: record.candleTimestamp ?? new Date(record.detectedAt).getTime()
+      }
+    });
+
+  } catch (error) {
+    console.error("[pattern detail]", error);
+
+    res.status(500).json({
+      success: false,
+      error: "Unable to load pattern"
+    });
+  }
+});
+
 // GET /api/v1/patterns?timeframe=1H
 router.get("/patterns", async (req, res) => {
   const timeframe = String(req.query.timeframe || "1H") as Timeframe;
