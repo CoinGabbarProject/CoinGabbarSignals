@@ -501,20 +501,7 @@ router.get("/patterns/history", async (req, res) => {
 
 router.get("/patterns/history/:id", async (req, res) => {
   try {
-    const { patterns, failed, error } = await entry.scan;
-
-// Save every successfully detected pattern.
-// Original detection date is preserved on subsequent updates.
-try {
-  await savePatternHistory(patterns);
-} catch (historyError) {
-  console.error(
-    "[pattern history save failed]",
-    historyError
-  );
-}
-      .collection("pattern_history")
-      .findOne({ _id: req.params.id });
+        const record = await historyCollection().findOne({ _id: req.params.id });
 
     if (!record) {
       return res.status(404).json({
