@@ -374,8 +374,7 @@ const historyCollection = () =>
   getMongoDB().collection<PatternHistoryDoc>("pattern_history");
 
 async function savePatternHistory(patterns: FoundPattern[]) {
-  const collection = getMongoDB().collection("pattern_history");
-
+    const collection = historyCollection();
   if (!historyIndexesReady) {
     await collection.createIndex(
       { expiresAt: 1 },
