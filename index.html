@@ -9100,9 +9100,18 @@ return;
 
       render();
             bias.onchange = render;
-      if (group) group.onchange = render;
-      if (statusFilter) statusFilter.onchange = render;
-      if (searchInput) searchInput.oninput = render;
+
+if (group) group.onchange = render;
+
+if (statusFilter) statusFilter.onchange = render;
+
+if (searchInput) searchInput.oninput = render;
+
+const daysFilter = document.getElementById("pattern-days");
+
+if (daysFilter) {
+  daysFilter.onchange = render;
+}
 
       status.textContent =
         "Scan complete · " + patterns.length +
