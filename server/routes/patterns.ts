@@ -276,14 +276,19 @@ function detectPatterns(
   if (!last) return [];
 
   return detectStrictPatterns(candles)
-    .map(p => ({
-      p,
-      age: p.touches.length
-        ? candles.length - 1 - Math.max(...p.touches.map(t => t.i))
-        : 0,
-    }))
+    .map(p => {
+      const anchorIndex = p.touches.length
+        ? Math.max(...p.touches.map(t => t.i))
+        : candles.length - 1;
+
+      return {
+        p,
+        age: candles.length - 1 - anchorIndex,
+        anchorAt: candles[anchorIndex]?.timestamp ?? last.timestamp,
+      };
+    })
     .filter(x => x.age <= MAX_AGE)
-    .map(({ p, age }) => {
+    .map(({ p, age, anchorAt }) => {
       const analysis = buildPatternAnalysis(
         candles,
         p.bias,
