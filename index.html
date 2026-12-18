@@ -1755,6 +1755,24 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
     </select>
   </div>
 
+    <div class="pc-filter">
+    <label for="pattern-name">PATTERN NAME</label>
+    <select class="tin" id="pattern-name">
+      <option value="ALL">All Patterns</option>
+    </select>
+  </div>
+
+  <div class="pc-filter">
+    <label for="pattern-sort">SORT ORDER</label>
+    <select class="tin" id="pattern-sort">
+      <option value="NEWEST">Newest First</option>
+      <option value="OLDEST">Oldest First</option>
+      <option value="COMMON">Most Common → Rare</option>
+      <option value="RARE">Rare → Most Common</option>
+      <option value="AZ">Pattern Name A → Z</option>
+    </select>
+  </div>
+
   <div class="pc-filter pc-search">
     <label for="pattern-search">SEARCH</label>
     <input
