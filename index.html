@@ -8692,7 +8692,33 @@ const getPatternGroup = (pattern) => {
 const render = () => {
   const selectedBias = bias.value;
   const selectedGroup = group ? group.value : "ALL";
-  const selectedStatus = statusFilter ? statusFilter.value : "ALL";
+    const selectedStatus = statusFilter ? statusFilter.value : "ALL";
+
+  // Build the "Pattern Name" dropdown from the data (most common first).
+  if (nameFilter) {
+    const counts = {};
+    patterns.forEach(p => {
+      counts[p.pattern] = (counts[p.pattern] || 0) + 1;
+    });
+
+    const names = Object.keys(counts).sort(
+      (a, b) => counts[b] - counts[a] || a.localeCompare(b)
+    );
+    const signature = names.map(n => n + ":" + counts[n]).join("|");
+
+    if (nameFilter.dataset.sig !== signature) {
+      const current = nameFilter.value;
+      nameFilter.innerHTML =
+        '<option value="ALL">All Patterns</option>' +
+        names.map(n =>
+          `<option value="${escapeHtml(n)}">${escapeHtml(n)} (${counts[n]})</option>`
+        ).join("");
+      nameFilter.value = names.includes(current) ? current : "ALL";
+      nameFilter.dataset.sig = signature;
+    }
+  }
+
+  const selectedName = nameFilter ? nameFilter.value : "ALL";
   const query = searchInput
     ? searchInput.value.trim().toLowerCase()
     : "";
