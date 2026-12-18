@@ -8740,7 +8740,10 @@ const render = () => {
       String(p.symbol).toLowerCase().includes(query) ||
       String(p.pattern).toLowerCase().includes(query);
 
-    return biasOK && groupOK && statusOK && searchOK;
+        const nameOK =
+      selectedName === "ALL" || p.pattern === selectedName;
+
+    return biasOK && groupOK && statusOK && searchOK && nameOK;
   });
 
   // =======================================
