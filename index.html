@@ -8982,6 +8982,14 @@ status.textContent =
 
 // Entire list row is clickable.
 tbody.onclick = async event => {
+  const more = event.target.closest("[data-pattern-showall]");
+
+  if (more) {
+    window.__pcShowAll = !window.__pcShowAll;
+    render();
+    return;
+  }
+
   const back = event.target.closest("[data-pattern-back]");
 
   if (back) {
