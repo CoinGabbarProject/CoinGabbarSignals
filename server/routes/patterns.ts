@@ -430,8 +430,7 @@ async function savePatternHistory(patterns: FoundPattern[]) {
 
 router.get("/patterns/history", async (req, res) => {
   try {
-    const collection = getMongoDB().collection("pattern_history");
-
+        const collection = historyCollection();
     const days = Math.min(
       30,
       Math.max(1, Number(req.query.days) || 30)
