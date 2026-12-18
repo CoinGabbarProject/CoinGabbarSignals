@@ -912,7 +912,7 @@ function vPatterns(c: PCandle[], atr: number): Detected[] {
   const bh = highs.filter(p => p.i >= end - 55).slice(-3);
   const bl = lows.filter(p => p.i >= end - 55).slice(-3);
 
-  if (bh.length === 3 && bl.length === 3) {
+  if (false && bh.length === 3 && bl.length === 3) {
     const expanding =
       bh[1]!.price > bh[0]!.price + atr * 0.25 &&
       bh[2]!.price > bh[1]!.price + atr * 0.25 &&
