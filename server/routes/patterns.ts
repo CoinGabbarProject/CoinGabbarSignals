@@ -550,7 +550,16 @@ router.get("/patterns", async (req, res) => {
     cache.set(timeframe, entry);
   }
   const { patterns, failed, error } = await entry.scan;
-  if (failed) cache.delete(timeframe); // never keep an incomplete result
+    if (failed) cache.delete(timeframe); // never keep an incomplete result
+
+  // Save every detected pattern. Original detection date is preserved on updates.
+  if (patterns.length) {
+    try {
+      await savePatternHistory(patterns);
+    } catch (historyError) {
+      console.error("[pattern history save failed]", historyError);
+    }
+  }
 
   if (failed === symbols.length) {
     return res.status(503).json({ success: false, error: `Market data unavailable: ${error}` });
