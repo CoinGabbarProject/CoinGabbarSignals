@@ -68,8 +68,7 @@ export function createApp(config: ServerConfig, deps: AppDeps = {}): Express {
 
   // Admin login
   app.use("/api/v1", authRouter);
-  app.use("/api/v1", signalsRouter);
-app.use("/api/v1", patternsRouter);
+  app.use("/api/v1", patternsRouter);
     app.use("/api/v1", patternsRouter);
   app.use("/api/v1", createCoinsRouter({ symbols: config.scan.symbols, alerts: mongoAlertReader() }));
   app.use("/api/v1", pricesRouter);
