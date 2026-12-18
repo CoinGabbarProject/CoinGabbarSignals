@@ -498,7 +498,18 @@ router.get("/patterns/history", async (req, res) => {
 
 router.get("/patterns/history/:id", async (req, res) => {
   try {
-    const record = await getMongoDB()
+    const { patterns, failed, error } = await entry.scan;
+
+// Save every successfully detected pattern.
+// Original detection date is preserved on subsequent updates.
+try {
+  await savePatternHistory(patterns);
+} catch (historyError) {
+  console.error(
+    "[pattern history save failed]",
+    historyError
+  );
+}
       .collection("pattern_history")
       .findOne({ _id: req.params.id });
 
