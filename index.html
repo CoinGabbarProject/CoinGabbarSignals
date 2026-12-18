@@ -8706,7 +8706,8 @@ const recent = filtered
   .filter(p => Number(p.detectedAt) >= cutoff)
   .sort((a, b) => Number(b.detectedAt) - Number(a.detectedAt));
 
-const visible = recent.slice(0, 15);
+const showAll = window.__pcShowAll === true;
+const visible = showAll ? recent : recent.slice(0, 15);
 
 const timeAgo = value => {
   const timestamp = Number(value);
