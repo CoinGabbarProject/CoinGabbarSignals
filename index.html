@@ -9099,7 +9099,40 @@ return;
       `;
 
       render();
-            bias.onchange = render;
+
+// Restore selected pattern after direct URL access or refresh.
+const requestedPatternId =
+  new URLSearchParams(location.search).get("patternId");
+
+if (requestedPatternId) {
+  try {
+    const detailResponse = await fetch(
+      API + "/patterns/history/" +
+      encodeURIComponent(requestedPatternId)
+    );
+
+    if (detailResponse.ok) {
+      const detailData = await detailResponse.json();
+
+      if (detailData.success && window.CGSRenderPatterns) {
+        window.CGSRenderPatterns(tbody, [detailData.pattern]);
+
+        const backButton = document.createElement("button");
+
+        backButton.type = "button";
+        backButton.className = "pc-detail-back";
+        backButton.dataset.patternBack = "1";
+        backButton.textContent = "← Back to Latest Patterns";
+
+        tbody.prepend(backButton);
+      }
+    }
+  } catch (detailError) {
+    console.error("Pattern restoration failed:", detailError);
+  }
+}
+
+bias.onchange = render;
 
 if (group) group.onchange = render;
 
