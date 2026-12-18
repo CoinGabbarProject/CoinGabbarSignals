@@ -1745,7 +1745,6 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
     </select>
   </div>
 
-  <div class="pc-filter pc-search">
     <div class="pc-filter">
     <label for="pattern-days">HISTORY RANGE</label>
     <select class="tin" id="pattern-days">
@@ -1754,7 +1753,11 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
       <option value="15">Last 15 Days</option>
       <option value="30" selected>Last 30 Days</option>
     </select>
-</div>
+  </div>
+
+  <div class="pc-filter pc-search">
+    <label for="pattern-search">SEARCH</label>
+    <input
       class="tin"
       id="pattern-search"
       type="search"
