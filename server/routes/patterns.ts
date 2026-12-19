@@ -425,6 +425,53 @@ async function savePatternHistory(patterns: FoundPattern[]) {
   }
 }
 
+let historyCollectorRunning = false;
+
+/**
+ * Background pattern-history scan.
+ * Uses the configured scan symbols and timeframe.
+ */
+export async function runPatternHistoryCollection(): Promise<void> {
+  if (historyCollectorRunning) return;
+
+  historyCollectorRunning = true;
+
+  try {
+    const config = loadScanConfig();
+    const timeframe = (
+      process.env.PATTERN_HISTORY_TIMEFRAME || config.timeframe
+    ) as Timeframe;
+
+    if (!TIMEFRAMES.includes(timeframe)) {
+      throw new Error(`Invalid PATTERN_HISTORY_TIMEFRAME: ${timeframe}`);
+    }
+
+    if (!config.symbols.length) {
+      throw new Error("No symbols configured for pattern history");
+    }
+
+    const result = await scanAll(config.symbols, timeframe);
+
+    if (result.failed === config.symbols.length) {
+      throw new Error(
+        `All pattern-history market requests failed: ${result.error}`
+      );
+    }
+
+    if (result.patterns.length > 0) {
+      await savePatternHistory(result.patterns);
+    }
+
+    console.log(
+      `[pattern history] timeframe=${timeframe}, ` +
+      `scanned=${config.symbols.length - result.failed}, ` +
+      `detected=${result.patterns.length}, failed=${result.failed}`
+    );
+  } finally {
+    historyCollectorRunning = false;
+  }
+}
+
 // GET /api/v1/patterns/history
 // Returns the last 30 days of saved patterns.
 
