@@ -38,8 +38,48 @@ const engine = new EngineService(
     candleLimit: 500,
   },
 );
-
 engine.startTracker(10_000);
+
+// Automatic Pattern History Collector
+const historyEnabled = !["false", "0", "no"].includes(
+  (process.env.PATTERN_HISTORY_ENABLED || "true").toLowerCase()
+);
+
+const historyIntervalMs = Math.max(
+  60_000,
+  Math.min(
+    3_600_000,
+    Number(process.env.PATTERN_HISTORY_INTERVAL_MS) || 300_000
+  )
+);
+
+const runHistoryCollector = (): void => {
+  void runPatternHistoryCollection().catch((error) => {
+    console.error(
+      "[pattern history collector failed]",
+      error instanceof Error ? error.message : String(error)
+    );
+  });
+};
+
+let historyFirstRun: ReturnType<typeof setTimeout> | null = null;
+let historyTimer: ReturnType<typeof setInterval> | null = null;
+
+if (historyEnabled) {
+  historyFirstRun = setTimeout(runHistoryCollector, 15_000);
+  historyTimer = setInterval(runHistoryCollector, historyIntervalMs);
+
+  historyFirstRun.unref();
+  historyTimer.unref();
+
+  console.log(
+    `[pattern history] automatic collection enabled: every ${Math.round(
+      historyIntervalMs / 1000
+    )} seconds`
+  );
+} else {
+  console.log("[pattern history] automatic collection disabled");
+}
 
 const selfUrl = process.env.RENDER_EXTERNAL_URL;
 if (selfUrl) {
