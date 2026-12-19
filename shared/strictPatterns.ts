@@ -160,7 +160,7 @@ if (distinctTouches.length < 3) continue;
 function refineLine(c: PCandle[], swings: Pt[], base: Line, atr: number): Line | null {
   const end = c.length - 1;
   const pts = swings.filter((p) => p.i >= base.a.i && (base.breakAt === null || p.i < base.breakAt));
-  if (pts.length < 3) return base;
+if (pts.length < 3) return null;
   const n = pts.length;
   const mx = pts.reduce((s, p) => s + p.i, 0) / n;
   const my = pts.reduce((s, p) => s + p.price, 0) / n;
