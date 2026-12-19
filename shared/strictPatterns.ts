@@ -19,6 +19,9 @@ export type Detected = {
 
 const price = (n: number): string => String(Number(n.toPrecision(5)));
 
+/** A neckline break only counts when the candle CLOSES beyond it by at least this share of ATR (filters "touch" breakouts). */
+const BREAK_ATR = 0.15;
+
 export function detectStrictPatterns(all: PCandle[]): Detected[] {
   // Scan a larger fixed history so slow patterns (especially Cup & Handle) have room to form.
   const WINDOW = 160;
