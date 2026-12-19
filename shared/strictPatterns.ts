@@ -220,7 +220,9 @@ function trendShape(c: PCandle[], highs: Pt[], lows: Pt[], atr: number): Detecte
   const up = refineLine(c, highs, up0, atr);
   const dn = refineLine(c, lows, dn0, atr);
   if (!up || !dn) return null;
-  if (up.touches.length + dn.touches.length < 5) return null; // at least 3 + 2 touches
+// Strict pattern validation: three touches on EACH boundary.
+if (up.touches.length < 3) return null;
+if (dn.touches.length < 3) return null; // at least 3 + 2 touches
 
   const upper = (i: number): number => up.a.price + up.slope * (i - up.a.i);
   const lower = (i: number): number => dn.a.price + dn.slope * (i - dn.a.i);
