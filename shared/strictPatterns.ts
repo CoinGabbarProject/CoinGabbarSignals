@@ -670,9 +670,12 @@ function triplePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
         if (height < atr * 2.5) continue;
 
         // THE RATIO: the 3 bottoms must be level, the 2 peaks must be level
-        const spread = Math.max(...levels) - Math.min(...levels);
-        if (spread > Math.abs(mean) * 0.015) continue;
-        if (Math.abs(pk1.price - pk2.price) > Math.abs((pk1.price + pk2.price) / 2) * 0.015) continue;
+                const spread = Math.max(...levels) - Math.min(...levels);
+        if (spread > height * 0.20) continue;                       // 3 bottoms level: within 20% of pattern height
+        if (spread > Math.abs(mean) * 0.015) continue;              // and within 1.5% of price
+        const peakGap = Math.abs(pk1.price - pk2.price);
+        if (peakGap > height * 0.30) continue;                      // neckline flat: within 30% of pattern height
+        if (peakGap > Math.abs((pk1.price + pk2.price) / 2) * 0.015) continue;
         // both peaks are real rallies, not noise
         if (Math.abs(Math.min(pk1.price * d, pk2.price * d) - mean * d) < height * 0.6) continue;
 
