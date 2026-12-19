@@ -113,8 +113,12 @@ const server = createApp(config, { engine, store, settings, presets }).listen(co
   );
 });
 const shutdown = (): void => {
-    engine.stop();
+  engine.stop();
   patternAlerts?.stop();
+
+  if (historyFirstRun) clearTimeout(historyFirstRun);
+  if (historyTimer) clearInterval(historyTimer);
+
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 };
