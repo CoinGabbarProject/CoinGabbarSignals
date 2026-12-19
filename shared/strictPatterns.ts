@@ -773,7 +773,7 @@ function doublePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
 
       let breakAt = -1;
       for (let i = p2.i + 1; i <= end; i++) {
-        if ((c[i]!.close - neckline.price) * (top ? 1 : -1) < 0) { breakAt = i; break; }
+                if ((c[i]!.close - neckline.price) * (top ? 1 : -1) < -atr * BREAK_ATR) { breakAt = i; break; }
       }
       if (breakAt >= 0 && (end - breakAt > 4 || (c[end]!.close - neckline.price) * (top ? 1 : -1) >= 0)) continue;
 
