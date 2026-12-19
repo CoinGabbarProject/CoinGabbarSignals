@@ -697,7 +697,7 @@ function triplePattern(c: PCandle[], swings: Pt[], top: boolean, atr: number): D
 
         // breakout
         let breakAt = -1;
-        for (let i = b3.i + 1; i <= end; i++) if ((c[i]!.close - neck) * d > 0) { breakAt = i; break; }
+        for (let i = b3.i + 1; i <= end; i++) if ((c[i]!.close - neck) * d > atr * BREAK_ATR) { breakAt = i; break; }
         if (breakAt >= 0 && (end - breakAt > 4 || (c[end]!.close - neck) * d <= 0)) continue;
 
         const score = b3.i * 10 - (spread / height) * 100 + (breakAt >= 0 ? 5 : 0);
