@@ -8655,6 +8655,21 @@ try {
       patterns = historyData.patterns;
     }
   }
+
+  // Link se aaye coin ke patterns alag se mangao (latest-100 me na bhi ho to mil jaye)
+  const linkSym = String(link.get("symbol") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (linkSym) {
+    const symResponse = await fetch(
+      API + "/patterns/history?days=30&limit=100&symbol=" + encodeURIComponent(linkSym)
+    );
+    if (symResponse.ok) {
+      const symData = await symResponse.json();
+      if (symData.success && Array.isArray(symData.patterns)) {
+        const seen = new Set(patterns.map(p => String(p.id)));
+        symData.patterns.forEach(p => { if (!seen.has(String(p.id))) patterns.push(p); });
+      }
+    }
+  }
 } catch (historyError) {
   console.warn("Pattern history unavailable:", historyError);
 }
