@@ -126,9 +126,21 @@ function bestLine(c: PCandle[], swings: Pt[], dir: 1 | -1, atr: number): Line | 
       }
       if (breakAt !== null && end - breakAt > 4) continue; // broken long ago
       const touches = swings.filter(
-        (p) => p.i >= a.i && (breakAt === null || p.i < breakAt) && Math.abs(p.price - val(p.i)) <= atr * 0.3,
-      );
-      if (touches.length < 2) continue;
+  (p) =>
+    p.i >= a.i &&
+    (breakAt === null || p.i < breakAt) &&
+    Math.abs(p.price - val(p.i)) <= atr * 0.30
+);
+
+if (touches.length < 3) continue;
+
+// Three distinct chronological swing points are mandatory.
+const distinctTouches = touches.filter(
+  (p, index) =>
+    index === 0 || p.i !== touches[index - 1]!.i
+);
+
+if (distinctTouches.length < 3) continue;
       const score = touches.length * 100 + touches[touches.length - 1]!.i - a.i;
       if (score > bestScore) {
         bestScore = score;
