@@ -9219,8 +9219,17 @@ return;
       }
 
 // Restore selected pattern after direct URL access or refresh.
-const requestedPatternId =
+let requestedPatternId =
   new URLSearchParams(location.search).get("patternId");
+
+// Bot link (?symbol=..&tf=..) -> us coin ka latest pattern seedha khol do
+if (!requestedPatternId && wanted) {
+  const hit = patterns
+    .filter(p => clean(p.symbol) === wanted &&
+      (!linkTf || String(p.timeframe || "").toLowerCase() === linkTf.toLowerCase()))
+    .sort((a, b) => Number(b.detectedAt) - Number(a.detectedAt))[0];
+  if (hit && hit.id) requestedPatternId = String(hit.id);
+}
 
 if (requestedPatternId) {
   try {
