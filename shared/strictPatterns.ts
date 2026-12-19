@@ -177,7 +177,7 @@ if (pts.length < 3) return null;
   }
   if (breakAt !== null && end - breakAt > 4) return null; // broken long ago
   const touches = pts.filter((p) => p.i < (breakAt ?? end + 1) && Math.abs(p.price - val(p.i)) <= atr * 0.45);
-  if (touches.length < 2) return base;
+if (touches.length < 3) return null;
   const first = touches[0]!;
   return { a: { i: first.i, price: val(first.i) }, slope, touches, breakAt, dir: base.dir, center: my - slope * mx };
 }
