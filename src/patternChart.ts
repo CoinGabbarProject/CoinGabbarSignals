@@ -526,7 +526,8 @@ export function initPatternCharts(
       return { lines: sh.lines.map((l) => l.map(conv)), touches: sh.touches.map(conv) };
     };
     const found: Geo | undefined =
-      fromSaved() ?? tryWindow(220) ?? tryWindow(150) ?? tryWindow(100) ?? detectStrictPatterns(used).find((d) => d.name === p.pattern);
+      fromSaved() ?? tryWindow(300) ?? tryWindow(220) ?? tryWindow(180) ?? tryWindow(150) ?? tryWindow(120) ?? tryWindow(100) ?? tryWindow(80) ??
+      detectStrictPatterns(used).find((d) => d.name === p.pattern) ?? ((approx = true), approxGeo());
         // Show the complete fetched candle history by default
     let first = 0;
 
