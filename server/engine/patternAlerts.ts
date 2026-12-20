@@ -233,7 +233,9 @@ export interface PatternAlertDeps {
   now?: () => number;
   log?: Log;
   /** Test hook: replaces the real pattern detector. */
-  detect?: (candles: Candle[]) => Detected[];
+    detect?: (candles: Candle[]) => Detected[];
+  /** Saves the pattern (with its drawn shape) so the alert link can open the chart. If it fails, no alert is sent. */
+  save?: (symbol: string, tf: Timeframe, candles: Candle[], p: Detected) => Promise<void>;
 }
 
 export class PatternAlertService {
