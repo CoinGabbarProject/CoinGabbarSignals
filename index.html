@@ -8613,7 +8613,7 @@ const sortFilter = document.getElementById("pattern-sort");
     }
 
         status.textContent = fast ? "Loading saved patterns..." : "Checking for new patterns...";
-    if (!tbody.querySelector(".pc-latest-row") && !tbody.querySelector("[data-pattern-back]")) {
+    if (!tbody.querySelector(".pc-latest-row") && !tbody.querySelector(".pc-inline-detail")) {
       tbody.innerHTML = '<div class="pc-empty">Loading patterns...</div>';
     }
 
