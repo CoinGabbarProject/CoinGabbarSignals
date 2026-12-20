@@ -235,7 +235,7 @@ const fmtTime = (ms: number): string =>
   new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " IST";
 
 type Pt2 = { i: number; price: number };
-type Shape = { pts: Pt2[]; dashed?: boolean };
+type Shape = { pts: Pt2[]; dashed?: boolean; w?: number };
 
 /** Smooth rounded dome (or bowl, when the peak is below the base) from candle a to b, passing through `peak`. */
 function dome(a: number, peak: Pt2, b: number, base: (i: number) => number): Pt2[] {
