@@ -15,9 +15,9 @@ type Found = {
   confirm?: string;
   fail?: string;
   points?: number;
-  analysis?: any;
+    analysis?: any;
+  shape?: { touches: { t: number; price: number }[]; lines: { t: number; price: number }[][] };
 };
-
 
 const CSS = `
 .pc-list{
