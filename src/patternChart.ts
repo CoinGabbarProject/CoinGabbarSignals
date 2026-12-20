@@ -237,6 +237,14 @@ const fmtTime = (ms: number): string =>
 type Pt2 = { i: number; price: number };
 type Shape = { pts: Pt2[]; dashed?: boolean; w?: number };
 
+/** Chart-safe points: finite, integer candle index, one point per candle, ascending. */
+function cleanPts(pts: Pt2[]): Pt2[] {
+  const byI = new Map<number, number>();
+  for (const x of pts) {
+    if (Number.isFinite(x.i) && Number.isFinite(x.price) && x.price > 0) byI.set(Math.round(x.i), x.price);
+  }
+  return [...byI.entries()].sort((a, b) => a[0] - b[0]).map(([i, price]) => ({ i, price }));
+}
 /** Smooth rounded dome (or bowl, when the peak is below the base) from candle a to b, passing through `peak`. */
 function dome(a: number, peak: Pt2, b: number, base: (i: number) => number): Pt2[] {
   const out: Pt2[] = [];
