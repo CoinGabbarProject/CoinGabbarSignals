@@ -260,7 +260,49 @@ function bowl(from: Pt2, mid: Pt2, to: Pt2): Pt2[] {
 }
 
 /** Textbook outlines: 3 rounded humps on a neckline (Head & Shoulders), a U-cup plus a small handle (Cup & Handle). */
-function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClose: number): Shape[] | null {
+function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClose: number, cs?: { high: number; low: number }[]): Shape[] | null {
+  // Triangles & wedges: thick zigzag through pivots + both boundary lines extended towards the apex
+  if (/triangle|wedge/i.test(name) && t.length >= 4 && lines.length >= 2) {
+    const l0 = lines[0]!, l1 = lines[1]!;
+    if (l0.length < 2 || l1.length < 2) return null;
+    const slope = (l: Pt2[]): number => {
+      const a = l[0]!, b = l[l.length - 1]!;
+      return b.i === a.i ? 0 : (b.price - a.price) / (b.i - a.i);
+    };
+    const m0 = slope(l0), m1 = slope(l1);
+    const at = (l: Pt2[], m: number, i: number): number => l[0]!.price + m * (i - l[0]!.i);
+    const zig = [...t].sort((x, y) => x.i - y.i);
+    const firstI = zig[0]!.i, lastP = zig[zig.length - 1]!.i, span = Math.max(1, lastP - firstI);
+    let ext = 0.6 * span;
+    if (m0 !== m1) {
+      const apex = (l1[0]!.price - l0[0]!.price + m0 * l0[0]!.i - m1 * l1[0]!.i) / (m0 - m1);
+      if (apex > lastP) ext = Math.min(ext, apex - lastP);
+    }
+    const end = Math.round(lastP + Math.max(3, ext));
+    const ray = (l: Pt2[], m: number): Shape => ({
+      pts: [{ i: l[0]!.i, price: l[0]!.price }, { i: end, price: at(l, m, end) }],
+    });
+    return [ray(l0, m0), ray(l1, m1), { pts: zig, w: 3 }];
+  }
+  // Double Top / Double Bottom: lead-in leg + thick zigzag + dashed levels
+  if (/double (top|bottom)/i.test(name) && t.length >= 3) {
+    const [a, p, b] = t as [Pt2, Pt2, Pt2];
+    const top = /top/i.test(name);
+    let zig: Pt2[] = lines[0] && lines[0].length >= 4 ? lines[0] : [a, p, b];
+    if (zig.length < 4 && cs) {
+      const from = Math.max(0, a.i - Math.max(8, b.i - a.i));
+      let bi = -1, bp = top ? Infinity : -Infinity;
+      for (let i = from; i < a.i && i < cs.length; i++) {
+        const v = top ? cs[i]!.low : cs[i]!.high;
+        if (top ? v < bp : v > bp) { bp = v; bi = i; }
+      }
+      if (bi >= 0 && (top ? bp < p.price : bp > p.price)) zig = [{ i: bi, price: bp }, a, p, b];
+    }
+    return [
+      { pts: zig, w: 3 },
+      ...lines.slice(1).filter((l) => l.length > 1).map((pts) => ({ pts, dashed: true })),
+    ];
+  }
   if (/head & shoulders/i.test(name) && t.length >= 5) {
     const [ls, n1, hd, n2, rs] = t as [Pt2, Pt2, Pt2, Pt2, Pt2];
     if (n2.i === n1.i) return null;
