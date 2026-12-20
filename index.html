@@ -8591,7 +8591,7 @@ X.badge = badge; X.notes = notes;
 (function () {
   const API = "https://coingabbarsignals-1.onrender.com/api/v1";
 
-  async function load() {
+    async function run(fast) {
     const status = document.getElementById("pattern-status");
     const tbody = document.getElementById("pattern-results");
     const summary = document.getElementById("pattern-summary");
