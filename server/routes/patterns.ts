@@ -271,6 +271,69 @@ function buildPatternAnalysis(
   };
 }
 
+function toShape(p: Detected, candles: Candle[]): FoundPattern["shape"] {
+  const at = (i: number): number => candles[Math.min(candles.length - 1, Math.max(0, i))]!.timestamp;
+  return {
+    touches: p.touches.map(x => ({ t: at(x.i), price: x.price })),
+    lines: p.lines.map(l => l.map(x => ({ t: at(x.i), price: x.price }))),
+  };
+}
+
+function buildFound(
+  symbol: string,
+  candles: Candle[],
+  timeframe: Timeframe,
+  p: Detected
+): FoundPattern {
+  const last = candles[candles.length - 1]!;
+  const anchorIndex = p.touches.length
+    ? Math.max(...p.touches.map(t => t.i))
+    : candles.length - 1;
+  const age = candles.length - 1 - (p.anchor ?? anchorIndex);
+  const anchorAt = candles[anchorIndex]?.timestamp ?? last.timestamp;
+
+  const analysis = buildPatternAnalysis(
+    candles,
+    p.bias,
+    p.confirm,
+    p.fail,
+    p.touches.length
+  );
+
+  if (analysis) {
+    analysis.category = getPatternCategory(p.name);
+  }
+
+  return {
+    id: `${symbol}|${timeframe}|${p.name}|${p.bias}|${anchorAt}`,
+    symbol,
+    pattern: p.name,
+    bias: p.bias,
+    status: p.status,
+    confirm: p.confirm,
+    fail: p.fail,
+    points: p.touches.length,
+    timeframe,
+    price: last.close,
+    detectedAt: last.timestamp,
+    age,
+    score: p.score ?? 0,
+    analysis,
+    shape: toShape(p, candles),
+  };
+}
+
+/** Used by the Telegram alerts: save the pattern (with its shape) before the alert goes out, so the link can draw it. */
+export async function saveDetectedPattern(
+  symbol: string,
+  timeframe: Timeframe,
+  candles: Candle[],
+  p: Detected
+): Promise<void> {
+  if (!candles.length) throw new Error("no candles");
+  await savePatternHistory([buildFound(symbol, candles, timeframe, p)]);
+}
+
 function detectPatterns(
   symbol: string,
   candles: Candle[],
@@ -280,48 +343,8 @@ function detectPatterns(
   if (!last) return [];
 
   return detectStrictPatterns(candles)
-    .map(p => {
-            const anchorIndex = p.touches.length
-        ? Math.max(...p.touches.map(t => t.i))
-        : candles.length - 1;
-
-      return {
-        p,
-        age: candles.length - 1 - (p.anchor ?? anchorIndex),
-        anchorAt: candles[anchorIndex]?.timestamp ?? last.timestamp,
-      };
-    })
-    .filter(x => x.age <= MAX_AGE)
-    .map(({ p, age, anchorAt }) => {
-      const analysis = buildPatternAnalysis(
-        candles,
-        p.bias,
-        p.confirm,
-        p.fail,
-        p.touches.length
-      );
-
-      if (analysis) {
-        analysis.category = getPatternCategory(p.name);
-      }
-
-      return {
-        id: `${symbol}|${timeframe}|${p.name}|${p.bias}|${anchorAt}`,
-        symbol,
-        pattern: p.name,
-        bias: p.bias,
-        status: p.status,
-        confirm: p.confirm,
-        fail: p.fail,
-        points: p.touches.length,
-        timeframe,
-        price: last.close,
-        detectedAt: last.timestamp,
-                age,
-        score: p.score ?? 0,
-        analysis,
-      };
-    });
+    .map(p => buildFound(symbol, candles, timeframe, p))
+    .filter(x => x.age <= MAX_AGE);
 }
 
 
