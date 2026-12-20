@@ -11,7 +11,9 @@ type Found = {
   status: string;
   timeframe: string;
   price: number;
-  detectedAt: number;
+    detectedAt: number;
+  formingAt?: string | number;
+  confirmedAt?: string | number;
   confirm?: string;
   fail?: string;
   points?: number;
