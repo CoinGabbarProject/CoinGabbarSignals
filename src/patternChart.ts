@@ -537,7 +537,7 @@ export function initPatternCharts(
     } else {
       const color = p.bias === "BULLISH" ? "#0f9f66" : p.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
       const shapes: Shape[] =
-        shapeFor(p.pattern, found.touches, found.lines, candles.length - 1, candles[candles.length - 1]!.close, candles) ??
+        shapeFor(approx ? "" : p.pattern, found.touches, found.lines, candles.length - 1, candles[candles.length - 1]!.close, candles) ??
         found.lines.map((pts) => ({ pts, dashed: /double|triple|rising valleys|falling peaks/i.test(p.pattern) && pts.length === 2 }));
       for (const sh of shapes) {
         const s = chart.addSeries(LineSeries, { color, lineWidth: (sh.w ?? 2) as 1 | 2 | 3 | 4, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
