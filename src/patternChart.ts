@@ -284,24 +284,30 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
     });
     return [ray(l0, m0), ray(l1, m1), { pts: zig, w: 3 }];
   }
-  // Double Top / Double Bottom: lead-in leg + thick zigzag + dashed levels
+  // Double Top / Double Bottom: short lead-in + thick zigzag + final leg to price + dashed support/resistance
   if (/double (top|bottom)/i.test(name) && t.length >= 3) {
     const [a, p, b] = t as [Pt2, Pt2, Pt2];
     const top = /top/i.test(name);
-    let zig: Pt2[] = lines[0] && lines[0].length >= 4 ? lines[0] : [a, p, b];
+    const h = Math.abs(p.price - a.price);
+    let zig: Pt2[] = lines[0] && lines[0].length >= 4 ? [...lines[0]] : [a, p, b];
     if (zig.length < 4 && cs) {
       const from = Math.max(0, a.i - Math.max(8, b.i - a.i));
       let bi = -1, bp = top ? Infinity : -Infinity;
       for (let i = from; i < a.i && i < cs.length; i++) {
         const v = top ? cs[i]!.low : cs[i]!.high;
+        if (top ? v < a.price - 1.5 * h : v > a.price + 1.5 * h) continue; // ignore spikes far outside the pattern
         if (top ? v < bp : v > bp) { bp = v; bi = i; }
       }
       if (bi >= 0 && (top ? bp < p.price : bp > p.price)) zig = [{ i: bi, price: bp }, a, p, b];
     }
-    return [
-      { pts: zig, w: 3 },
-      ...lines.slice(1).filter((l) => l.length > 1).map((pts) => ({ pts, dashed: true })),
-    ];
+    // final leg: bottom 2 -> current price (only when price moved the right way)
+    if (last > b.i + 1 && (top ? lastClose < b.price : lastClose > b.price)) zig.push({ i: last, price: lastClose });
+    const x0 = zig[0]!.i;
+    const levels: Shape[] = lines.slice(1).filter((l) => l.length > 1).map((l) => ({
+      pts: [{ i: Math.min(l[0]!.i, x0), price: l[0]!.price }, { i: Math.max(l[l.length - 1]!.i, last), price: l[l.length - 1]!.price }],
+      dashed: true,
+    }));
+    return [{ pts: zig, w: 3 }, ...levels];
   }
   if (/head & shoulders/i.test(name) && t.length >= 5) {
     const [ls, n1, hd, n2, rs] = t as [Pt2, Pt2, Pt2, Pt2, Pt2];
