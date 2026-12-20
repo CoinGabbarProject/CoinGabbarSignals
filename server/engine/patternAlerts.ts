@@ -268,7 +268,7 @@ export class PatternAlertService {
         for (let i = 0; i < this.symbols.length; i += 3) {
           const batch = this.symbols.slice(i, i + 3);
           const settled = await Promise.allSettled(batch.map(async (symbol) => {
-            const candles = await this.deps.market.getCandles(symbol, tf, 100, this.now());   // closed candles only
+            const candles = await this.deps.market.getCandles(symbol, tf, 220, this.now());   // closed candles only
             const last = candles[candles.length - 1];
             if (!last) return [] as Candidate[];
             return (this.deps.detect ?? detectStrictPatterns)(candles)
