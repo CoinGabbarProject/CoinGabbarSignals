@@ -401,6 +401,10 @@ type PatternHistoryDoc = { _id: string } & Record<string, any>;
 const historyCollection = () =>
   getMongoDB().collection<PatternHistoryDoc>("pattern_history");
 
+const TF_MINUTES: Record<string, number> = {
+  "5m": 5, "15m": 15, "30m": 30, "1H": 60, "4H": 240, "1D": 1440
+};
+
 async function savePatternHistory(patterns: FoundPattern[]) {
     const collection = historyCollection();
   if (!historyIndexesReady) {
