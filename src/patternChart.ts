@@ -232,6 +232,63 @@ const keyOf = (p: Found): string => `${p.symbol}|${p.pattern}|${p.timeframe}`;
 const fmtTime = (ms: number): string =>
   new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " IST";
 
+type Pt2 = { i: number; price: number };
+type Shape = { pts: Pt2[]; dashed?: boolean };
+
+/** Smooth rounded dome (or bowl, when the peak is below the base) from candle a to b, passing through `peak`. */
+function dome(a: number, peak: Pt2, b: number, base: (i: number) => number): Pt2[] {
+  const out: Pt2[] = [];
+  const off = peak.price - base(peak.i);
+  for (let i = a; i <= b; i++) {
+    const s = i <= peak.i ? (peak.i === a ? 1 : (i - a) / (peak.i - a)) : (b === peak.i ? 1 : 1 - (i - peak.i) / (b - peak.i));
+    out.push({ i, price: base(i) + off * Math.sin((s * Math.PI) / 2) });
+  }
+  return out;
+}
+
+/** U-shaped parabola from `from` to `to` with its lowest (or highest) point at `mid`. */
+function bowl(from: Pt2, mid: Pt2, to: Pt2): Pt2[] {
+  const out: Pt2[] = [];
+  for (let i = from.i; i <= to.i; i++) {
+    const left = i <= mid.i, w = left ? mid.i - from.i : to.i - mid.i;
+    const u = w > 0 ? (i - mid.i) / w : 0;
+    out.push({ i, price: mid.price + ((left ? from.price : to.price) - mid.price) * u * u });
+  }
+  return out;
+}
+
+/** Textbook outlines: 3 rounded humps on a neckline (Head & Shoulders), a U-cup plus a small handle (Cup & Handle). */
+function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClose: number): Shape[] | null {
+  if (/head & shoulders/i.test(name) && t.length >= 5) {
+    const [ls, n1, hd, n2, rs] = t as [Pt2, Pt2, Pt2, Pt2, Pt2];
+    if (n2.i === n1.i) return null;
+    const neckAt = (i: number): number => n1.price + ((n2.price - n1.price) * (i - n1.i)) / (n2.i - n1.i);
+    const a = Math.max(0, ls.i - Math.max(2, n1.i - ls.i));
+    const b = Math.min(last, rs.i + Math.max(2, rs.i - n2.i));
+    const merged = new Map<number, Pt2>();
+    for (const q of [...dome(a, ls, n1.i, neckAt), ...dome(n1.i, hd, n2.i, neckAt), ...dome(n2.i, rs, b, neckAt)]) merged.set(q.i, q);
+    return [
+      { pts: [...merged.values()].sort((x, y) => x.i - y.i) },
+      { pts: [{ i: a, price: neckAt(a) }, { i: last, price: neckAt(last) }], dashed: true },
+    ];
+  }
+  if (/cup & handle/i.test(name) && t.length >= 4) {
+    const [l, bot, r, h] = t as [Pt2, Pt2, Pt2, Pt2];
+    const rimAt = (i: number): number => (r.i === l.i ? l.price : l.price + ((r.price - l.price) * (i - l.i)) / (r.i - l.i));
+    const cup: Pt2[] = [];
+    for (let i = l.i; i <= r.i; i++) {
+      const w = i <= bot.i ? bot.i - l.i : r.i - bot.i;
+      const u = w > 0 ? (i - bot.i) / w : 0;
+      cup.push({ i, price: bot.price + (rimAt(i) - bot.price) * u * u });
+    }
+    const lo = Math.min(h.price, r.price), hi = Math.max(h.price, r.price);
+    const end = { i: last, price: Math.min(hi, Math.max(lo, lastClose)) };
+    const handle = h.i > r.i ? bowl(r, h, h.i < last ? end : h) : [];
+    const rim = lines[lines.length - 1];
+    return [{ pts: cup }, ...(handle.length ? [{ pts: handle }] : []), ...(rim && rim.length > 1 ? [{ pts: rim, dashed: true }] : [])];
+  }
+  return null;
+}
 /** Pattern Scanner cards: same look as Recent Signals (chart on top, data below). One chart open at a time. */
 export function initPatternCharts(
   fetchCandles: (symbol: string, tf: string) => Promise<Candle[]>,
