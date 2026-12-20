@@ -499,7 +499,7 @@ export function initPatternCharts(
         shapeFor(p.pattern, found.touches, found.lines, candles.length - 1, candles[candles.length - 1]!.close) ??
         found.lines.map((pts) => ({ pts, dashed: /double|triple|rising valleys|falling peaks/i.test(p.pattern) && pts.length === 2 }));
       for (const sh of shapes) {
-        const s = chart.addSeries(LineSeries, { color, lineWidth: 2, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const s = chart.addSeries(LineSeries, { color, lineWidth: (sh.w ?? 2) as 1 | 2 | 3 | 4, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         s.setData(sh.pts.map((x) => ({ time: timeAt(x.i), value: x.price })));
       }
       createSeriesMarkers(series, found.touches.map((x, k) => ({ x, k })).filter(({ x }) => x.i >= 0 && x.i < candles.length).map(({ x, k }) => ({
