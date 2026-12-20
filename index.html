@@ -8672,7 +8672,7 @@ try {
   const linkSym = String(link.get("symbol") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   if (linkSym) {
     const symResponse = await fetch(
-      API + "/patterns/history?days=30&limit=100&symbol=" + encodeURIComponent(linkSym)
+            API + "/patterns/history?days=30&limit=1000&symbol=" + encodeURIComponent(linkSym)
     );
     if (symResponse.ok) {
       const symData = await symResponse.json();
