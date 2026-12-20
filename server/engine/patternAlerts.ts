@@ -272,7 +272,7 @@ export class PatternAlertService {
             const last = candles[candles.length - 1];
             if (!last) return [] as Candidate[];
             return (this.deps.detect ?? detectStrictPatterns)(candles)
-              .filter((p) => isImportant(p, this.cfg) && (!p.touches.length || candles.length - 1 - Math.max(...p.touches.map((t) => t.i)) <= 10))
+              .filter((p) => isImportant(p, this.cfg) && (!p.touches.length || candles.length - 1 - (p.anchor ?? Math.max(...p.touches.map((t) => t.i))) <= 10))
               .map((p) => {
                 const first = p.touches.length ? Math.min(...p.touches.map((t) => t.i)) : -1;
                 const start = isCandlePattern(p) ? undefined : candles[first]?.timestamp;
