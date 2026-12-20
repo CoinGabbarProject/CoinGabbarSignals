@@ -9245,27 +9245,8 @@ if (!requestedPatternId && wanted) {
 
 if (requestedPatternId && !detailOpen) {
   try {
-    const detailResponse = await fetch(
-      API + "/patterns/history/" +
-      encodeURIComponent(requestedPatternId)
-    );
-
-    if (detailResponse.ok) {
-      const detailData = await detailResponse.json();
-
-      if (detailData.success && window.CGSRenderPatterns) {
-        window.CGSRenderPatterns(tbody, [detailData.pattern]);
-
-        const backButton = document.createElement("button");
-
-        backButton.type = "button";
-        backButton.className = "pc-detail-back";
-        backButton.dataset.patternBack = "1";
-        backButton.textContent = "← Back to Latest Patterns";
-
-        tbody.prepend(backButton);
-      }
-    }
+    const row = [...tbody.querySelectorAll("[data-pattern-open]")].find(r => r.dataset.patternOpen === requestedPatternId);
+    await openInline(requestedPatternId, row || null);
   } catch (detailError) {
     console.error("Pattern restoration failed:", detailError);
   }
