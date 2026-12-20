@@ -289,6 +289,15 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
     const rim = lines[lines.length - 1];
     return [{ pts: cup }, ...(handle.length ? [{ pts: handle }] : []), ...(rim && rim.length > 1 ? [{ pts: rim, dashed: true }] : [])];
   }
+    if (/rounding (bottom|top)/i.test(name) && t.length >= 3) {
+    const [l, mid, r] = t as [Pt2, Pt2, Pt2];
+    if (!(l.i < mid.i && mid.i < r.i)) return null;
+    const neck = lines[lines.length - 1];
+    return [
+      { pts: bowl(l, mid, r) },
+      ...(neck && neck.length > 1 ? [{ pts: neck, dashed: true }] : []),
+    ];
+  }
   return null;
 }
 /** Pattern Scanner cards: same look as Recent Signals (chart on top, data below). One chart open at a time. */
