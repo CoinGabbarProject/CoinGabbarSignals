@@ -313,7 +313,15 @@ export class PatternAlertService {
       for (const c of pool) if (!(await this.isSeen(c.key))) fresh.push(c);
       fresh.sort((a, b) => compareCandidates(a, b) || a.symbol.localeCompare(b.symbol));
 
-      for (const c of fresh.slice(0, this.cfg.maxPerRun)) {
+            for (const c of fresh.slice(0, this.cfg.maxPerRun)) {
+        // No drawable chart, no alert.
+        if (!isCandlePattern(c.p)) {
+          if (!isDrawable(c.p, c.candles)) continue;
+          if (this.deps.save) {
+            try { await this.deps.save(c.symbol, c.tf, c.candles, c.p); }
+            catch (e) { this.log.warn(`[patterns] not saved, alert skipped ${c.symbol} ${c.tf}: ${e instanceof Error ? e.message : String(e)}`); continue; }
+          }
+        }
                 const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone, this.cfg.linkBase));
                 if (r === "sent") {
           await this.markSeen(c.key, { slug: symbolToSlug(c.symbol), symbol: c.symbol, timeframe: c.tf, pattern: c.p.name, bias: c.p.bias, status: c.p.status, price: c.price, detectedAt: c.times.detected });
