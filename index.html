@@ -8620,16 +8620,20 @@ const sortFilter = document.getElementById("pattern-sort");
     if (refresh) refresh.disabled = true;
 
     try {
-      const response = await fetch(
-        API + "/patterns?timeframe=" + encodeURIComponent(tf.value === "ALL" ? "1H" : tf.value)
-      );
+            let result = { success: true, patterns: [], scanned: window.__pcScanned || 0 };
+      if (!fast) {
+        const response = await fetch(
+          API + "/patterns?timeframe=" + encodeURIComponent(tf.value === "ALL" ? "1H" : tf.value)
+        );
 
-      if (!response.ok) {
-        throw new Error("API returned HTTP " + response.status);
+        if (!response.ok) {
+          throw new Error("API returned HTTP " + response.status);
+        }
+
+        result = await response.json();
+        window.__pcScanned = result.scanned;
       }
-
-      let result = await response.json();
-      if (tf.value === "ALL" && result.success) {
+      if (!fast && tf.value === "ALL" && result.success) {
         const all = [...(result.patterns || [])];
         for (const t of ["5m", "15m", "30m", "4H", "1D"]) {
           try {
