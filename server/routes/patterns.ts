@@ -90,8 +90,10 @@ type FoundPattern = {
   price: number;
   detectedAt: number;
     age: number;
-  score: number;
+    score: number;
   analysis: PatternAnalysis | null;
+  /** Exact swing points and lines found at scan time (timestamps), so the chart can always redraw the pattern. */
+  shape: { touches: { t: number; price: number }[]; lines: { t: number; price: number }[][] };
 };
 
 function getPatternCategory(name: string): string {
