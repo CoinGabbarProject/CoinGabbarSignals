@@ -9247,7 +9247,7 @@ if (!requestedPatternId && wanted) {
   if (hit && hit.id) requestedPatternId = String(hit.id);
 }
 
-if (requestedPatternId) {
+if (requestedPatternId && !detailOpen) {
   try {
     const detailResponse = await fetch(
       API + "/patterns/history/" +
