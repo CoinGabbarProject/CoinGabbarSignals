@@ -9245,6 +9245,8 @@ if (requestedPatternId && !detailOpen) {
   }
 }
 
+window.__pcRender = render;   // lets the timeframe filter re-render instantly
+
 bias.onchange = render;
 
 if (group) group.onchange = render;
