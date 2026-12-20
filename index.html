@@ -9143,17 +9143,7 @@ tbody.onclick = async event => {
     return;
   }
 
-  const back = event.target.closest("[data-pattern-back]");
-
-  if (back) {
-    const url = new URL(location.href);
-    url.searchParams.delete("patternId");
-    history.pushState({}, "", url);
-    render();
-    return;
-  }
-
-  const row = event.target.closest("[data-pattern-open]");
+    const row = event.target.closest("[data-pattern-open]");
 
   if (!row) return;
 
@@ -9161,57 +9151,19 @@ tbody.onclick = async event => {
 
   if (!id) return;
 
-  const selected = patterns.find(p => String(p.id) === id);
-
-  if (!selected) {
+  if (!patterns.find(p => String(p.id) === id)) {
     status.textContent = "Pattern record not found.";
     return;
   }
 
   try {
-    status.textContent = "Loading pattern details...";
-
-    const detailResponse = await fetch(
-      API + "/patterns/history/" + encodeURIComponent(id)
-    );
-
-    if (!detailResponse.ok) {
-      throw new Error("Unable to load pattern details");
-    }
-
-    const detailData = await detailResponse.json();
-    const pattern = detailData.pattern;
-
-    const url = new URL(location.href);
-    url.searchParams.set("patternId", id);
-
-    history.pushState({}, "", url);
-
-    // Reuse the existing full pattern chart and analysis renderer.
-    if (window.CGSRenderPatterns) {
-      window.CGSRenderPatterns(tbody, [pattern]);
-
-      const backButton = document.createElement("button");
-
-      backButton.type = "button";
-      backButton.className = "pc-detail-back";
-      backButton.dataset.patternBack = "1";
-      backButton.textContent = "← Back to Latest Patterns";
-
-      tbody.prepend(backButton);
-    } else {
-      throw new Error("Pattern chart renderer unavailable");
-    }
-
-    status.textContent = "Pattern details loaded.";
-
+    await openInline(id, row);
   } catch (error) {
     console.error("Pattern detail:", error);
     status.textContent = error.message;
   }
 };
 
-return;
 
   tbody.innerHTML = filtered.length
     ? filtered.map(p => `
