@@ -421,8 +421,19 @@ export function initPatternCharts(
       const base = Math.max(0, used.length - n);
       return shifted(detectStrictPatterns(used.slice(base)).find((d) => d.name === p.pattern), base);
     };
-    const found: Hit | undefined =
-      tryWindow(220) ?? tryWindow(150) ?? tryWindow(100) ?? detectStrictPatterns(used).find((d) => d.name === p.pattern);
+        // Best source: the exact shape the server saved at scan time. It can always be drawn, even for old patterns.
+    type Geo = { lines: { i: number; price: number }[][]; touches: { i: number; price: number }[] };
+    const t0 = sec(0);
+    const step0 = candles.length > 1 ? sec(candles.length - 1) - sec(candles.length - 2) : 0;
+    const timeAt = (i: number): UTCTimestamp => (t0 + i * step0) as UTCTimestamp;
+    const fromSaved = (): Geo | undefined => {
+      const sh = p.shape;
+      if (!sh || step0 <= 0 || sh.touches.length < 3) return undefined;
+      const conv = (x: { t: number; price: number }) => ({ i: Math.round((x.t / 1000 - t0) / step0), price: x.price });
+      return { lines: sh.lines.map((l) => l.map(conv)), touches: sh.touches.map(conv) };
+    };
+    const found: Geo | undefined =
+      fromSaved() ?? tryWindow(220) ?? tryWindow(150) ?? tryWindow(100) ?? detectStrictPatterns(used).find((d) => d.name === p.pattern);
         // Show the complete fetched candle history by default
     let first = 0;
 
