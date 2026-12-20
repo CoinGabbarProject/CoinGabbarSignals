@@ -88,7 +88,8 @@ type FoundPattern = {
   timeframe: string;
   price: number;
   detectedAt: number;
-  age: number;
+    age: number;
+  score: number;
   analysis: PatternAnalysis | null;
 };
 
