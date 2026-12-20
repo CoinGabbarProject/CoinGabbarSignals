@@ -8612,8 +8612,10 @@ const sortFilter = document.getElementById("pattern-sort");
       if ([...tf.options].some(o => o.value === linkTf)) tf.value = linkTf;
     }
 
-    status.textContent = "Scanning configured coins...";
-    tbody.innerHTML = '<tr><td colspan="6">Loading patterns...</td></tr>';
+        status.textContent = fast ? "Loading saved patterns..." : "Checking for new patterns...";
+    if (!tbody.querySelector(".pc-latest-row") && !tbody.querySelector("[data-pattern-back]")) {
+      tbody.innerHTML = '<div class="pc-empty">Loading patterns...</div>';
+    }
 
     if (refresh) refresh.disabled = true;
 
