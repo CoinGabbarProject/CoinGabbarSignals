@@ -531,7 +531,7 @@ export function initPatternCharts(
       verify.append(info);
       extraBars = 9;
     }
-        chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, first), to: candles.length + extraBars });
+        chart.timeScale().setVisibleLogicalRange({ from: first, to: candles.length + extraBars });
   }
     function render(container: HTMLElement, items: Found[]): void {
     closeChart();
