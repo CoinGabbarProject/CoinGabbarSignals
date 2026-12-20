@@ -552,7 +552,9 @@ export function initPatternCharts(
         text: String(k + 1),
       })));
       first = Math.min(first, ...found.touches.map((x) => x.i - 5), ...found.lines.flat().map((x) => x.i - 5));
-      verify.textContent = `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
+      verify.textContent = approx
+        ? `≈ Approximate outline from this scan's swing points (${found.touches.length} points)`
+        : `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
       verify.style.color = "#19df91";
     }
             // pattern name, time and tapped candle's OHLC on top of the chart
