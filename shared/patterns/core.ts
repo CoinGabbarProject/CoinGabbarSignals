@@ -218,6 +218,15 @@ function resolveLevel(x: Ctx, r: Raw): { res: Res; dist: number } | null {
 const tolFor = (x: Ctx, at: number, height: number, price: number) =>
   Math.min(0.15 * height, 0.9 * x.atr[at]!, MAX_PCT_TOL * Math.abs(price));
 
+/** Horizontal segment (used for support / resistance / neckline drawings). */
+const hline = (from: number, to: number, price: number): Point[] => [{ i: from, price }, { i: to, price }];
+
+/** Swing high that started the move into `first` (the prior trend leg), or undefined when there is none. */
+const leadIn = (zz: Pv[], first: Pv, above: number): Point | undefined => {
+  const k = zz.indexOf(first), pv = k > 0 ? zz[k - 1] : undefined;
+  return pv && pv.type === 'H' && pv.price > above ? { i: pv.i, price: pv.price } : undefined;
+};
+
 const holdsLow = (x: Ctx, from: number, to: number, floor: number) => {
   for (let j = from; j <= to; j++) if (x.c[j]!.low < floor - 0.1 * x.atr[j]!) return false;
   return true;
@@ -236,8 +245,11 @@ function doubleBottom(x: Ctx): Raw[] {
     if (!holdsLow(x, a.i, b.i, Math.min(a.price, b.price))) continue;
     const drop = priorDrop(x, a.i, a.price); if (drop < Math.max(4 * x.A, height)) continue;
     const tol = tolFor(x, b.i, height, base);
+    const lead = leadIn(zz, a, p.price);
     out.push({
-      points: [a, p, b], lines: [[a, p, b], [{ i: a.i, price: p.price }, { i: x.last, price: p.price }]],
+      // W outline (with the prior down-leg), dashed support through both bottoms, dashed neckline through the middle peak
+      points: [a, p, b],
+      lines: [lead ? [lead, a, p, b] : [a, p, b], hline(a.i, Math.min(x.last, b.i + 6), base), hline(a.i, x.last, p.price)],
       edgeAt: () => p.price, fail: Math.min(a.price, b.price) - 0.1 * x.A, start: a.i, done: b.i, height, reach: 0.55 * height,
       fit: 1 - Math.abs(a.price - b.price) / Math.max(tol, 1e-9) * 0.6, prior: drop / (1.5 * height), touches: 3,
     });
@@ -259,8 +271,11 @@ function tripleBottom(x: Ctx): Raw[] {
     if (Math.abs(h1.price - h2.price) > 0.35 * height) continue;
     if (!holdsLow(x, l1.i, l3.i, Math.min(...lows))) continue;
     const drop = priorDrop(x, l1.i, l1.price); if (drop < Math.max(4 * x.A, height)) continue;
+    const lead = leadIn(zz, l1, Math.max(h1.price, h2.price));
     out.push({
-      points: [l1, h1, l2, h2, l3], lines: [[l1, h1, l2, h2, l3], [{ i: l1.i, price: neck }, { i: x.last, price: neck }]],
+      // zig-zag with the prior down-leg, dashed support through the 3 bottoms, dashed neckline through the highest middle peak
+      points: [l1, h1, l2, h2, l3],
+      lines: [lead ? [lead, l1, h1, l2, h2, l3] : [l1, h1, l2, h2, l3], hline(l1.i, Math.min(x.last, l3.i + 6), base), hline(l1.i, x.last, neck)],
       edgeAt: () => neck, fail: Math.min(...lows) - 0.1 * x.A, start: l1.i, done: l3.i, height, reach: 0.55 * height,
       fit: 1 - (Math.max(...lows) - Math.min(...lows)) / Math.max(tol, 1e-9) * 0.6, prior: drop / (1.5 * height), touches: 5,
     });
@@ -410,22 +425,31 @@ function reversal123(x: Ctx): Raw[] {
 }
 
 function threeRisingValleys(x: Ctx): Raw[] {
+  // Rules (mirror of the textbook picture): 3 valleys each higher than the last, 2 peaks on ONE flat resistance,
+  // breakout = close above that resistance, stop = below the 3rd (last) valley.
   const out: Raw[] = [], { zz } = x;
   for (let k = 0; k + 4 < zz.length; k++) {
     const [l1, h1, l2, h2, l3] = [zz[k]!, zz[k + 1]!, zz[k + 2]!, zz[k + 3]!, zz[k + 4]!];
     if (l1.type !== 'L' || h1.type !== 'H' || l2.type !== 'L' || h2.type !== 'H' || l3.type !== 'L') continue;
     if (l3.i - l1.i < 24 || l3.i - l1.i > x.maxBars || l2.i - l1.i < 6 || l3.i - l2.i < 6) continue;
     const r1 = l2.price - l1.price, r2 = l3.price - l2.price;
-    if (r1 < 0.6 * x.A || r2 < 0.6 * x.A) continue;
+    if (r1 < 0.6 * x.A || r2 < 0.6 * x.A) continue;                                         // valleys must really rise
     const ratio = r1 / r2; if (ratio < 0.4 || ratio > 2.5) continue;                       // evenly rising
     const edge = Math.max(h1.price, h2.price), height = edge - l1.price;
     if (height < x.minH) continue;
+    const resTol = Math.min(0.2 * height, 1.5 * x.atr[h2.i]!, MAX_PCT_TOL * Math.abs(edge));
+    const flat = Math.abs(h1.price - h2.price);
+    if (flat > resTol) continue;                                                            // both peaks on one flat resistance
+    if (edge - l3.price < 0.08 * height) continue;                                          // 3rd valley still below resistance
     if (!holdsLow(x, l1.i, x.last, l1.price)) continue;
-    if (h2.price < h1.price - 0.35 * height) continue;                                      // peaks not collapsing
+    if (!holdsLow(x, l3.i, x.last, l3.price)) continue;                                     // stop level (3rd valley) must hold
+    const slope = (l3.price - l1.price) / (l3.i - l1.i);
     out.push({
-      points: [l1, h1, l2, h2, l3], lines: [[l1, l2, l3], [h1, h2]],
-      edgeAt: () => edge, fail: l2.price - 0.1 * x.A, start: l1.i, done: l3.i, height, reach: 0.5 * height,
-      fit: 1 - Math.abs(Math.log(ratio)) / Math.log(2.5), prior: 0.5, touches: 5,
+      // zig-zag 1-5, dashed flat resistance through the 2 peaks, dashed rising support through the 3 valleys
+      points: [l1, h1, l2, h2, l3],
+      lines: [[l1, h1, l2, h2, l3], hline(h1.i, x.last, edge), [{ i: l1.i, price: l1.price }, { i: x.last, price: l1.price + slope * (x.last - l1.i) }]],
+      edgeAt: () => edge, fail: l3.price - 0.1 * x.A, start: l1.i, done: l3.i, height, reach: 0.5 * height,
+      fit: 0.5 * (1 - Math.abs(Math.log(ratio)) / Math.log(2.5)) + 0.5 * (1 - flat / Math.max(resTol, 1e-9)), prior: 0.5, touches: 5,
     });
   }
   return out;
