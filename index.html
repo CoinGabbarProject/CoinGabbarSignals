@@ -9215,7 +9215,7 @@ return;
 
       summary.innerHTML = `
         <div class="mini-row">
-          <span>Scanned Coins</span><b>${Number(result.scanned)}</b>
+          <span>Scanned Coins</span><b>${Number(result.scanned) || "…"}</b>
         </div>
         <div class="mini-row">
           <span>Detected Patterns</span><b>${patterns.length}</b>
