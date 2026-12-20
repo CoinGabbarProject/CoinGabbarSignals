@@ -8716,6 +8716,50 @@ const getPatternGroup = (pattern) => {
   return "OTHER";
 };
 
+// Open a pattern's full chart + analysis right under its row (same page, no back button). Tap the row again to close.
+async function openInline(id, row) {
+  const old = tbody.querySelector(".pc-inline-detail");
+  const wasSame = old && old.dataset.for === id;
+  const clearUrl = () => {
+    const u = new URL(location.href);
+    u.searchParams.delete("patternId");
+    history.replaceState({}, "", u);
+  };
+  if (old) {
+    if (window.CGSRenderPatterns) window.CGSRenderPatterns(old, []);   // stops the chart + clock of the open card
+    old.previousElementSibling?.classList.remove("pc-latest-open");
+    old.remove();
+  }
+  if (wasSame) { clearUrl(); status.textContent = ""; render_status(); return; }
+
+  status.textContent = "Loading pattern details...";
+  const detailResponse = await fetch(API + "/patterns/history/" + encodeURIComponent(id));
+  if (!detailResponse.ok) throw new Error("Unable to load pattern details");
+  const detailData = await detailResponse.json();
+  if (!window.CGSRenderPatterns) throw new Error("Pattern chart renderer unavailable");
+
+  const box = document.createElement("div");
+  box.className = "pc-inline-detail";
+  box.dataset.for = id;
+  if (row) { row.after(box); row.classList.add("pc-latest-open"); }
+  else {                                   // row not in the visible list (e.g. link from Telegram): show it on top
+    const title = tbody.querySelector(".pc-latest-title");
+    if (title) title.after(box); else tbody.prepend(box);
+  }
+  window.CGSRenderPatterns(box, [detailData.pattern]);
+  box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+
+  const u = new URL(location.href);
+  u.searchParams.set("patternId", id);
+  history.replaceState({}, "", u);
+  render_status();
+}
+function render_status() {
+  const days = Number(document.getElementById("pattern-days")?.value) || 30;
+  const n = tbody.querySelectorAll(".pc-latest-row").length;
+  status.textContent = n + " patterns shown · Last " + days + " days";
+}
+
 const render = () => {
   const selectedBias = bias.value;
   const selectedGroup = group ? group.value : "ALL";
