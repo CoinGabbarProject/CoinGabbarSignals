@@ -78,7 +78,7 @@ export function createCoinsRouter(opts: CoinsRouterOptions): Router {
     if (cached && Date.now() - cached.at < CACHE_MS) return res.json(cached.body);
 
     const settled = await Promise.allSettled(tfs.map(async (tf) => {
-      const candles = await market.getCandles(hit.symbol, tf, 100, Date.now());
+      const candles = await market.getCandles(hit.symbol, tf, 220, Date.now());
       const last = candles[candles.length - 1];
       if (!last) return [];
       return detectStrictPatterns(candles).map((p) => ({ tf, p, price: last.close, detectedAt: last.timestamp }));
