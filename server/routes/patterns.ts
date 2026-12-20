@@ -589,7 +589,21 @@ router.get("/patterns/history", async (req, res) => {
       filter.status = String(req.query.status).toUpperCase();
     }
 
-    const [records, total] = await Promise.all([
+    // No timeframe asked: take the newest patterns of EACH timeframe, so 5m/15m never push 1D out of the limit.
+    const perTimeframe = !req.query.timeframe && page === 1;
+    const [records, total] = perTimeframe ? await (async () => {
+      const per = Math.max(100, Math.ceil(limit / TIMEFRAMES.length));
+      const parts = await Promise.all(
+        TIMEFRAMES.map(tf =>
+          collection.find({ ...filter, timeframe: tf }).sort({ detectedAt: -1 }).limit(per).toArray()
+        )
+      );
+      const merged = parts
+        .flat()
+        .sort((a, b) => new Date(b.detectedAt).getTime() - new Date(a.detectedAt).getTime())
+        .slice(0, limit);
+      return [merged, await collection.countDocuments(filter)] as const;
+    })() : await Promise.all([
       collection.find(filter)
         .sort({ detectedAt: -1 })
         .skip((page - 1) * limit)
