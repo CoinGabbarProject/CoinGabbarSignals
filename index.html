@@ -9321,8 +9321,13 @@ if (daysFilter) {
     }
   });
 
+    let tfTimer;
   document.addEventListener("change", event => {
-    if (event.target.id === "pattern-tf") load();
+    if (event.target.id === "pattern-tf") {
+      if (window.__pcRender) window.__pcRender();   // filter instantly from loaded data
+      clearTimeout(tfTimer);
+      tfTimer = setTimeout(load, 300);              // then refresh in the background
+    }
   });
 })();
 </script>
