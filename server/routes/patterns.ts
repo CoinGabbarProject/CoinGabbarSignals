@@ -278,13 +278,13 @@ function detectPatterns(
 
   return detectStrictPatterns(candles)
     .map(p => {
-      const anchorIndex = p.touches.length
+            const anchorIndex = p.touches.length
         ? Math.max(...p.touches.map(t => t.i))
         : candles.length - 1;
 
       return {
         p,
-        age: candles.length - 1 - anchorIndex,
+        age: candles.length - 1 - (p.anchor ?? anchorIndex),
         anchorAt: candles[anchorIndex]?.timestamp ?? last.timestamp,
       };
     })
