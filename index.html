@@ -9321,7 +9321,12 @@ if (daysFilter) {
     })[char]);
   }
 
-    window.CGSPatternScanner = { load };
+      // Saved patterns show first; the live scan then runs in the background without clearing the list.
+  async function load() {
+    if (!document.querySelector("#pattern-results [data-pattern-back]")) await run(true);
+    await run(false);
+  }
+  window.CGSPatternScanner = { load };
 
   function autoScan() {
     const status = document.getElementById("pattern-status");
