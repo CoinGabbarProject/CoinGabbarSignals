@@ -577,7 +577,9 @@ export function initPatternCharts(
         </div>
         <div class="pcx-grid">
           <div><span>Price</span>${Number.isFinite(n) ? "$" + n.toFixed(dec) : "—"}</div>
-          <div><span>Last candle</span>${esc(fmtTime(Number(p.detectedAt)))}</div>
+                    <div><span>Last candle</span>${esc(fmtTime(Number(p.detectedAt)))}</div>
+          ${p.formingAt ? `<div><span>Forming since</span>${esc(fmtTime(new Date(p.formingAt).getTime()))}</div>` : ""}
+          ${p.confirmedAt ? `<div><span>Confirmed at</span>${esc(fmtTime(new Date(p.confirmedAt).getTime()))}</div>` : ""}
           <div><span>${done ? "Confirmed by" : "Confirms on"}</span>${esc(p.confirm ?? "—")}</div>
           <div><span>Invalid on</span>${esc(p.fail ?? "—")}</div>
                 </div>
