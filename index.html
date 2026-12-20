@@ -922,6 +922,11 @@ html[data-theme=light] [style*="color:#71869d"],html[data-theme=light] [style*="
 </head>
 <body>
 <div class="app">
+<div id="cg-err" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b00020;color:#fff;font:12px/1.4 monospace;padding:8px;max-height:40vh;overflow:auto"></div>
+<script>
+window.addEventListener("error",function(e){var b=document.getElementById("cg-err");if(!b)return;b.style.display="block";b.textContent+="JS error: "+e.message+" ("+String(e.filename||"").split("/").pop()+":"+e.lineno+")\n";});
+window.addEventListener("unhandledrejection",function(e){var b=document.getElementById("cg-err");if(!b)return;b.style.display="block";b.textContent+="Promise error: "+(e.reason&&e.reason.message||e.reason)+"\n";});
+</script>
 <div class="cg-ticker" id="cg-ticker" aria-label="Live crypto prices">
   <div class="cg-ticker__track" id="cg-ticker-track"><span class="cg-ticker__loading">Loading prices…</span></div>
 </div>
