@@ -287,7 +287,7 @@ export class PatternAlertService {
                 const first = p.touches.length ? Math.min(...p.touches.map((t) => t.i)) : -1;
                 const start = isCandlePattern(p) ? undefined : candles[first]?.timestamp;
                 const times: PatternTimes = { detected: last.timestamp + (TF_MS[tf] ?? 0), ...(start !== undefined ? { start } : {}) };
-                return { symbol, tf, p, key: patternKey(symbol, tf, p, candles), price: last.close, times };
+                return { symbol, tf, p, key: patternKey(symbol, tf, p, candles), price: last.close, times, candles };
               });
           }));
           settled.forEach((r, k) => {
