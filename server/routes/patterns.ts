@@ -314,7 +314,8 @@ function detectPatterns(
         timeframe,
         price: last.close,
         detectedAt: last.timestamp,
-        age,
+                age,
+        score: p.score ?? 0,
         analysis,
       };
     });
