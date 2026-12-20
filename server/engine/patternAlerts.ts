@@ -93,7 +93,15 @@ export function loadPatternAlertConfig(env: NodeJS.ProcessEnv = process.env): Pa
 
 /** Chart patterns have drawn lines. Candle patterns (Engulfing, Hammer, Morning Star ...) have none. */
 export const isCandlePattern = (p: Detected): boolean => p.lines.length === 0;
-
+/** A chart pattern is only alerted if its shape can be drawn: enough swing points and every point on a real candle. */
+export function isDrawable(p: Detected, candles: Candle[]): boolean {
+  if (p.touches.length < 3 || !p.lines.length) return false;
+  const ok = (x: { i: number; price: number }): boolean => Number.isFinite(x.price) && Number.isInteger(x.i) && x.i >= 0 && x.i < candles.length;
+  if (!p.touches.every(ok) || !p.lines.every((l) => l.length >= 2 && l.every(ok))) return false;
+  if (/head & shoulders/i.test(p.name)) return p.touches.length >= 5;
+  if (/cup & handle/i.test(p.name)) return p.touches.length >= 4;
+  return true;
+}
 export function isImportant(p: Detected, cfg: PatternAlertConfig): boolean {
   if (!cfg.statuses.includes(p.status)) return false;
   if (cfg.exclude.includes(p.name.toLowerCase())) return false;
