@@ -8670,7 +8670,10 @@ try {
     const historyData = await historyResponse.json();
 
     if (historyData.success && Array.isArray(historyData.patterns)) {
-      patterns = historyData.patterns;
+            // Keep everything loaded so far, so switching filters never loses data.
+      const store = (window.__pcStore = window.__pcStore || new Map());
+      historyData.patterns.forEach(x => store.set(String(x.id), x));
+      patterns = Array.from(store.values());
     }
   }
 
