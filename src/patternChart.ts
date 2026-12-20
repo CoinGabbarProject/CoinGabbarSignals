@@ -493,6 +493,32 @@ export function initPatternCharts(
     const t0 = sec(0);
     const step0 = candles.length > 1 ? sec(candles.length - 1) - sec(candles.length - 2) : 0;
     const timeAt = (i: number): UTCTimestamp => (t0 + i * step0) as UTCTimestamp;
+        let approx = false;
+    // Last resort: rebuild an outline from the swing points of the candles the scan used.
+    const approxGeo = (): Geo | undefined => {
+      const n = used.length, k = 3;
+      if (n < 2 * k + 6) return undefined;
+      const raw: { i: number; price: number; hi: boolean }[] = [];
+      for (let i = Math.max(k, n - 160); i < n - k; i++) {
+        let hi = true, lo = true;
+        for (let j = 1; j <= k; j++) {
+          if (!(used[i]!.high > used[i - j]!.high && used[i]!.high >= used[i + j]!.high)) hi = false;
+          if (!(used[i]!.low < used[i - j]!.low && used[i]!.low <= used[i + j]!.low)) lo = false;
+        }
+        if (hi) raw.push({ i, price: used[i]!.high, hi: true });
+        else if (lo) raw.push({ i, price: used[i]!.low, hi: false });
+      }
+      const alt: typeof raw = [];
+      for (const x of raw) {
+        const prev = alt[alt.length - 1];
+        if (prev && prev.hi === x.hi) {
+          if (x.hi ? x.price > prev.price : x.price < prev.price) alt[alt.length - 1] = x;
+        } else alt.push(x);
+      }
+      const want = Math.max(4, Math.min(8, p.points ?? 5));
+      const tail = alt.slice(-want).map(({ i, price }) => ({ i, price }));
+      return tail.length >= 3 ? { touches: tail, lines: [tail] } : undefined;
+    };
     const fromSaved = (): Geo | undefined => {
       const sh = p.shape;
       if (!sh || step0 <= 0 || sh.touches.length < 3) return undefined;
