@@ -9175,47 +9175,15 @@ tbody.onclick = async event => {
   }
 };
 
-
-  tbody.innerHTML = filtered.length
-    ? filtered.map(p => `
-        <div class="pc-card">
-          <div class="pc-grid">
-            <div class="pc-2">
-              <label>COIN</label>
-              ${escapeHtml(p.symbol)}
-            </div>
-            <div>
-              <label>DIRECTION</label>
-              ${escapeHtml(p.bias)}
-            </div>
-            <div>
-              <label>STATUS</label>
-              ${escapeHtml(p.status)}
-            </div>
-            <div class="pc-4">
-              <label>PATTERN</label>
-              ${escapeHtml(p.pattern)}
-            </div>
-            <div class="pc-2">
-              <label>PRICE</label>
-              ${Number(p.price).toLocaleString("en-US")}
-            </div>
-            <div>
-              <label>TIMEFRAME</label>
-              ${escapeHtml(p.timeframe)}
-            </div>
-            <div class="pc-4">
-              <label>CONFIRMATION</label>
-              ${escapeHtml(p.confirm)}
-            </div>
-          </div>
-        </div>
-      `).join("")
-    : '<div class="pc-empty">No matching patterns found.</div>';
-
-  status.textContent =
-    `${filtered.length} matching patterns · ${patterns.length} total detected`;
+    await openInline(id, row);
+  } catch (error) {
+    console.error("Pattern detail:", error);
+    status.textContent = error.message;
+  }
 };
+
+};
+  
 
 
         
