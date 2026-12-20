@@ -413,15 +413,16 @@ export function initPatternCharts(
     // same closed candles the server scanned, checked with the same rules
         const used = candles.filter((c) => c.timestamp <= p.detectedAt);
     // The server scans exactly the last 100 closed candles. Window-sensitive shapes (Rectangle, Triangle, Channel,
-    // Wedge) can come out differently on 150 candles, so verify on the server's window first, then on the full chart.
-    const SERVER_WINDOW = 100;
-    const base = Math.max(0, used.length - SERVER_WINDOW);
+    // The server scans the last 220 closed candles, so verify on that exact window first, then on smaller ones.
     type Hit = NonNullable<ReturnType<typeof detectStrictPatterns>[number]>;
     const shifted = (d: Hit | undefined, by: number): Hit | undefined =>
       d && { ...d, lines: d.lines.map((l) => l.map((x) => ({ ...x, i: x.i + by }))), touches: d.touches.map((x) => ({ ...x, i: x.i + by })) };
+    const tryWindow = (n: number): Hit | undefined => {
+      const base = Math.max(0, used.length - n);
+      return shifted(detectStrictPatterns(used.slice(base)).find((d) => d.name === p.pattern), base);
+    };
     const found: Hit | undefined =
-      shifted(detectStrictPatterns(used.slice(base)).find((d) => d.name === p.pattern), base) ??
-      detectStrictPatterns(used).find((d) => d.name === p.pattern);
+      tryWindow(220) ?? tryWindow(150) ?? tryWindow(100) ?? detectStrictPatterns(used).find((d) => d.name === p.pattern);
         // Show the complete fetched candle history by default
     let first = 0;
 
