@@ -334,7 +334,7 @@ async function scanAll(symbols: string[], timeframe: Timeframe): Promise<Scan> {
   for (let i = 0; i < symbols.length; i += 3) {
     const results = await Promise.allSettled(
       symbols.slice(i, i + 3).map(async symbol => {
-        const candles = await market.getCandles(symbol, timeframe, 100, Date.now());
+        const candles = await market.getCandles(symbol, timeframe, 220, Date.now());
         return detectPatterns(symbol, candles, timeframe);
       })
     );
