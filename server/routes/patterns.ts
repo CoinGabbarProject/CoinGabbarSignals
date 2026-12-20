@@ -435,15 +435,60 @@ async function savePatternHistory(patterns: FoundPattern[]) {
       ...patternData
     } = p;
 
+        const existing = await collection.findOne(
+      { _id: id },
+      { projection: { status: 1, createdAt: 1, formingAt: 1, confirmedAt: 1 } }
+    );
+
+    // Once confirmed, a pattern stays confirmed (a later scan must not move it back to FORMING).
+    const status =
+      existing && (existing.status === "CONFIRMED" || existing.confirmedAt)
+        ? "CONFIRMED"
+        : patternData.status;
+
+    // formingAt = when we first saw it forming, confirmedAt = when it turned CONFIRMED.
+    let formingAt: Date | undefined = existing?.formingAt;
+    let confirmedAt: Date | undefined = existing?.confirmedAt;
+
+    if (existing && !formingAt && existing.status === "FORMING") {
+      formingAt = existing.createdAt ?? now; // saved before this feature
+    }
+
+    if (!existing && !formingAt) {
+      // The same pattern may have grown a new swing point (new id): carry over its forming time.
+      const windowMs = (TF_MINUTES[patternData.timeframe] ?? 60) * 60000 * 12;
+      const sibling = await collection.findOne(
+        {
+          _id: { $ne: id },
+          symbol: patternData.symbol,
+          timeframe: patternData.timeframe,
+          pattern: patternData.pattern,
+          bias: patternData.bias,
+          status: "FORMING",
+          lastSeenAt: { $gte: new Date(now.getTime() - windowMs) }
+        },
+        { sort: { createdAt: 1 }, projection: { formingAt: 1, createdAt: 1 } }
+      );
+      if (sibling) formingAt = sibling.formingAt ?? sibling.createdAt;
+    }
+
+    if (!existing && !formingAt && status === "FORMING") formingAt = now;
+    if (status === "CONFIRMED" && !confirmedAt) {
+      confirmedAt = existing ? (existing.status === "CONFIRMED" ? existing.createdAt ?? now : now) : now;
+    }
+
     await collection.updateOne(
       { _id: id },
       {
         $set: {
           ...patternData,
+          status,
           id,
           candleTimestamp,
           lastSeenAt: now,
-          updatedAt: now
+          updatedAt: now,
+          ...(formingAt ? { formingAt } : {}),
+          ...(confirmedAt ? { confirmedAt } : {})
         },
 
         $setOnInsert: {
