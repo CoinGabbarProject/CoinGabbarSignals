@@ -194,6 +194,12 @@ button{cursor:pointer}.app{min-height:100vh;background:radial-gradient(circle at
 <style>
 .tin{width:100%;padding:10px;margin:5px 0;border:1px solid #24425e;border-radius:6px;background:#061221;color:#dce9f6;outline:none;font:inherit;font-size:13px}
 .tin:focus{border-color:#27bfff}
+  .pc-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin:8px 0 6px}
+.pc-filter{min-width:0}
+.pc-filter label{display:block;margin:0;font-size:9px;font-weight:700;letter-spacing:.04em}
+.pc-toolbar .tin{height:32px;box-sizing:border-box;margin:2px 0 0;padding:4px 8px;font-size:12px;border-radius:5px}
+.pc-toolbar .pc-search{grid-column:1/-1}
+@media(min-width:700px){.pc-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tres{margin-top:10px}
 .dw{position:relative}
 .dw:before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#7e94aa;font-size:13px;pointer-events:none}
