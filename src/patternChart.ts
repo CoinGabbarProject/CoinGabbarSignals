@@ -444,7 +444,7 @@ export function initPatternCharts(
       const color = p.bias === "BULLISH" ? "#0f9f66" : p.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
       const shapes: Shape[] =
         shapeFor(p.pattern, found.touches, found.lines, candles.length - 1, candles[candles.length - 1]!.close) ??
-        found.lines.map((pts) => ({ pts }));
+        found.lines.map((pts) => ({ pts, dashed: /double|triple|rising valleys|falling peaks/i.test(p.pattern) && pts.length === 2 }));
       for (const sh of shapes) {
         const s = chart.addSeries(LineSeries, { color, lineWidth: 2, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         s.setData(sh.pts.map((x) => ({ time: timeAt(x.i), value: x.price })));
@@ -495,9 +495,18 @@ export function initPatternCharts(
         return m ? Number(m[1]) : undefined;
       };
             const span = candles.slice(Math.max(0, Math.min(...found.touches.map((x) => x.i))), Math.max(...found.touches.map((x) => x.i)) + 1);
-      const height = span.length
+      const spanHeight = span.length
         ? Math.max(...span.map((c) => c.high)) - Math.min(...span.map((c) => c.low))
         : Math.max(...found.touches.map((x) => x.price)) - Math.min(...found.touches.map((x) => x.price));
+      // Measured move per pattern: distance from the tested level (tops/bottoms/valleys) to the neckline / resistance.
+      const tp = found.touches.map((x) => x.price), mean = (a: number[]): number => a.reduce((q, v) => q + v, 0) / a.length;
+      const bear = p.bias === "BEARISH";
+      const pick = (a: number, b: number): number => (bear ? Math.min(a, b) : Math.max(a, b));
+      const measured =
+        /double (top|bottom)/i.test(p.pattern) && tp.length >= 3 ? Math.abs(tp[1]! - mean([tp[0]!, tp[2]!])) :
+        /triple (top|bottom)/i.test(p.pattern) && tp.length >= 5 ? Math.abs(pick(tp[1]!, tp[3]!) - mean([tp[0]!, tp[2]!, tp[4]!])) :
+        /three (rising valleys|falling peaks)/i.test(p.pattern) && tp.length >= 5 ? Math.abs(pick(tp[1]!, tp[3]!) - tp[0]!) : 0;
+      const height = measured > 0 ? measured : spanHeight;
       const n = candles.length;
       const step = sec(n - 1) - sec(n - 2);
       const times = Array.from({ length: 16 }, (_, k) => (k < 8 ? sec(n - 8 + k) : (sec(n - 1) + step * (k - 7)) as UTCTimestamp));
@@ -520,7 +529,8 @@ export function initPatternCharts(
         if (entry === undefined) continue;
         const entryEnd = entry + dir * height * 0.1;
         const target = entry + dir * height;
-        const stop = level(p.fail, dir === 1 ? "below" : "above") ?? entry - dir * height * 0.1; // no price: back inside the pattern
+        const failNum = /(\d+(?:\.\d+)?)\s*$/.exec(p.fail ?? "");
+        const stop = level(p.fail, dir === 1 ? "below" : "above") ?? (failNum ? Number(failNum[1]) : entry - dir * height * 0.1); // no price: back inside the pattern
         zone(entry, entryEnd, "59,130,246", "Entry");
         zone(target, target + dir * height * 0.1, "16,185,129", "Target");
         if (stop !== undefined) zone(stop, stop - dir * height * 0.1, "239,68,68", "Invalid");
