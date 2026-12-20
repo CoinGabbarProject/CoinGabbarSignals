@@ -263,7 +263,7 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
     const [ls, n1, hd, n2, rs] = t as [Pt2, Pt2, Pt2, Pt2, Pt2];
     if (n2.i === n1.i) return null;
     const neckAt = (i: number): number => n1.price + ((n2.price - n1.price) * (i - n1.i)) / (n2.i - n1.i);
-    const a = Math.max(0, ls.i - Math.max(2, n1.i - ls.i));
+        const a = ls.i - Math.max(2, n1.i - ls.i);
     const b = Math.min(last, rs.i + Math.max(2, rs.i - n2.i));
     const merged = new Map<number, Pt2>();
     for (const q of [...dome(a, ls, n1.i, neckAt), ...dome(n1.i, hd, n2.i, neckAt), ...dome(n2.i, rs, b, neckAt)]) merged.set(q.i, q);
