@@ -494,8 +494,10 @@ export function initPatternCharts(
         const m = new RegExp(`${side}\\D*?(\\d+(?:\\.\\d+)?)`, "i").exec(text ?? "");
         return m ? Number(m[1]) : undefined;
       };
-      const span = candles.slice(Math.min(...found.touches.map((x) => x.i)), Math.max(...found.touches.map((x) => x.i)) + 1);
-      const height = Math.max(...span.map((c) => c.high)) - Math.min(...span.map((c) => c.low));
+            const span = candles.slice(Math.max(0, Math.min(...found.touches.map((x) => x.i))), Math.max(...found.touches.map((x) => x.i)) + 1);
+      const height = span.length
+        ? Math.max(...span.map((c) => c.high)) - Math.min(...span.map((c) => c.low))
+        : Math.max(...found.touches.map((x) => x.price)) - Math.min(...found.touches.map((x) => x.price));
       const n = candles.length;
       const step = sec(n - 1) - sec(n - 2);
       const times = Array.from({ length: 16 }, (_, k) => (k < 8 ? sec(n - 8 + k) : (sec(n - 1) + step * (k - 7)) as UTCTimestamp));
