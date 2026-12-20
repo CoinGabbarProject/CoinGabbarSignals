@@ -447,9 +447,9 @@ export function initPatternCharts(
         found.lines.map((pts) => ({ pts }));
       for (const sh of shapes) {
         const s = chart.addSeries(LineSeries, { color, lineWidth: 2, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        s.setData(sh.pts.map((x) => ({ time: sec(x.i), value: x.price })));
+        s.setData(sh.pts.map((x) => ({ time: timeAt(x.i), value: x.price })));
       }
-      createSeriesMarkers(series, found.touches.map((x, k) => ({
+      createSeriesMarkers(series, found.touches.map((x, k) => ({ x, k })).filter(({ x }) => x.i >= 0 && x.i < candles.length).map(({ x, k }) => ({
         time: sec(x.i),
         position: x.price >= (candles[x.i]!.high + candles[x.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
         shape: "circle" as const,
