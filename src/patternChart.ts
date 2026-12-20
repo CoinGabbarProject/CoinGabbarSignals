@@ -679,7 +679,8 @@ export function initPatternCharts(
         <button type="button" class="pc-btn">Show chart</button>
       </div>`;
     }).join("");
-    const key = openKey === undefined ? keyOf(items[0]!) : openKey;
+    openKey = undefined; // each inline open always shows its own chart
+    const key = keyOf(items[0]!);
     const target = items.find((p) => keyOf(p) === key);
     if (target) void openChart(target);
   }
