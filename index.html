@@ -8755,10 +8755,13 @@ const render = () => {
       String(p.symbol).toLowerCase().includes(query) ||
       String(p.pattern).toLowerCase().includes(query);
 
-        const nameOK =
+                const nameOK =
       selectedName === "ALL" || p.pattern === selectedName;
 
-    return biasOK && groupOK && statusOK && searchOK && nameOK;
+    const tfOK =
+      tf.value === "ALL" || String(p.timeframe) === tf.value;
+
+    return biasOK && groupOK && statusOK && searchOK && nameOK && tfOK;
   });
 
   // =======================================
