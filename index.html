@@ -9124,9 +9124,11 @@ const listHTML = visible.map(p => `
         ${escapeHtml(p.pattern)} · ${escapeHtml(p.timeframe)}
       </span>
 
-      <span class="pc-latest-time">
+            <span class="pc-latest-time">
         ${timeAgo(p.detectedAt)}
       </span>
+
+      ${dtLines(p)}
     </span>
 
     ${statusBadge(p.status)}
