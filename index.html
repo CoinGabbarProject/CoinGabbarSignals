@@ -9305,8 +9305,7 @@ if (daysFilter) {
     } catch (error) {
       console.error("Pattern scanner:", error);
       status.textContent = "Scan failed: " + error.message;
-      tbody.innerHTML =
-        '<tr><td colspan="6">Unable to load patterns. Check backend API.</td></tr>';
+            if (!tbody.querySelector(".pc-latest-row")) tbody.innerHTML = '<div class="pc-empty">Unable to load patterns. Check backend API.</div>';
     } finally {
       if (refresh) refresh.disabled = false;
     }
