@@ -101,7 +101,7 @@ let patternAlerts: PatternAlertService | null = null;
 if (patternCfg.enabled) {
   const seen = new MongoPatternSeen(db);
   await seen.ensureIndexes();
-  patternAlerts = new PatternAlertService({ market: createMarketData(undefined, true), seen }, patternCfg, config.scan.symbols);
+  patternAlerts = new PatternAlertService({ market: createMarketData(undefined, true), seen, save: saveDetectedPattern }, patternCfg, config.scan.symbols);
   patternAlerts.start();
   console.log(`[patterns] Telegram alerts every ${Math.round(patternCfg.intervalMs / 1000)}s: ${patternCfg.timeframes.join(",")} ${patternCfg.statuses.join(",")}`);
 } else {
