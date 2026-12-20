@@ -8887,6 +8887,21 @@ const coinIcon = symbol => {
   return coin.slice(0, 3).toUpperCase();
 };
 
+const fmtDT = value => {
+  const d = new Date(value);
+  if (!value || isNaN(d.getTime())) return "";
+  const z = (window.CGS && CGS.get().tz) || "Asia/Kolkata";
+  const o = z === "local" ? {} : { timeZone: z };
+  return d.toLocaleString("en-GB", { ...o, day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+};
+
+const dtLines = p => {
+  const f = fmtDT(p.formingAt);
+  const c = fmtDT(p.confirmedAt);
+  if (!f && !c) return "";
+  return `<span class="pc-latest-time" style="margin-top:3px">${f ? "◷ Forming: " + f : ""}${f && c ? " · " : ""}${c ? "✓ Confirmed: " + c : ""}</span>`;
+};
+
 const statusBadge = status => {
   if (status === "CONFIRMED") {
     return `
