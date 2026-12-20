@@ -9220,9 +9220,10 @@ return;
         <div class="mini-row">
           <span>Detected Patterns</span><b>${patterns.length}</b>
         </div>
-      `;
+            `;
 
-            render();
+      const detailOpen = !!tbody.querySelector("[data-pattern-back]");
+      if (!detailOpen) render();
 
       // The symbol from the link is only a one-time prefill: show its
       // results, then empty the search box and remove it from the URL.
