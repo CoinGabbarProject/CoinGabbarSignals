@@ -223,7 +223,7 @@ export class MongoPatternSeen implements PatternSeen {
   }
 }
 
-type Candidate = { symbol: string; tf: Timeframe; p: Detected; key: string; price: number; times: PatternTimes };
+type Candidate = { symbol: string; tf: Timeframe; p: Detected; key: string; price: number; times: PatternTimes; candles: Candle[] };
 type Log = { info: (m: string) => void; warn: (m: string) => void; error: (m: string) => void };
 
 export interface PatternAlertDeps {
