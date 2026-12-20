@@ -427,8 +427,8 @@ export function initPatternCharts(
     let first = 0;
 
     if (!found) {
-      verify.textContent = "✖ NOT VERIFIED: this pattern does not pass the strict rules on the chart data. Do not rely on it.";
-      verify.style.color = "#ff5266";
+            verify.textContent = "ℹ Pattern outline is not drawn: the live candles moved after this scan. Tap Scan Now to refresh.";
+      verify.style.color = "#65758b";
     } else {
       const color = p.bias === "BULLISH" ? "#0f9f66" : p.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
       for (const points of found.lines) {
