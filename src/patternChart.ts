@@ -431,9 +431,12 @@ export function initPatternCharts(
       verify.style.color = "#65758b";
     } else {
       const color = p.bias === "BULLISH" ? "#0f9f66" : p.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
-      for (const points of found.lines) {
-        const s = chart.addSeries(LineSeries, { color, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        s.setData(points.map((x) => ({ time: sec(x.i), value: x.price })));
+      const shapes: Shape[] =
+        shapeFor(p.pattern, found.touches, found.lines, candles.length - 1, candles[candles.length - 1]!.close) ??
+        found.lines.map((pts) => ({ pts }));
+      for (const sh of shapes) {
+        const s = chart.addSeries(LineSeries, { color, lineWidth: 2, lineStyle: sh.dashed ? 2 : 0, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        s.setData(sh.pts.map((x) => ({ time: sec(x.i), value: x.price })));
       }
       createSeriesMarkers(series, found.touches.map((x, k) => ({
         time: sec(x.i),
