@@ -5327,7 +5327,7 @@ var MIN = 60000, STALE = 15000;
     var now = Date.now(), k = 'f' + sym; if (X.tried[k] && now - X.tried[k] < 60000) return;
     X.tried[k] = now;
     var from = minFrom(sym); if (!isFinite(from)) return;
-    getF('/fundingRate?symbol=' + sym + '&startTime=' + (from + 1) + '&limit=1000').then(function (rows) {
+    getF('/fundingRate?symbol=' + sym + '&startTime=' + (from + 1) + '&limit=10000').then(function (rows) {
       var c = X.fr[sym] = X.fr[sym] || { rows: [] };
       (rows || []).forEach(function (r) {
         var t = Number(r.fundingTime), rt = Number(r.fundingRate);
@@ -8662,7 +8662,7 @@ const sortFilter = document.getElementById("pattern-sort");
 // Load saved patterns from MongoDB.
 try {
   const historyResponse = await fetch(
-        API + "/patterns/history?days=30&limit=1000" + (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "") +
+        API + "/patterns/history?days=30&limit=10000" + (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "") +
     (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "")
   );
 
