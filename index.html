@@ -8863,8 +8863,9 @@ if (sortMode !== "NEWEST") {
   }
 }
 
-const showAll = window.__pcShowAll === true;
-const visible = showAll ? recent : recent.slice(0, 15);
+const pcLimit = window.__pcLimit || 15;
+const visible = recent.slice(0, pcLimit);
+const hasMore = visible.length < recent.length;
 
 const timeAgo = value => {
   const timestamp = Number(value);
