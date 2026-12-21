@@ -26,7 +26,7 @@ export function atrSeries(c: Candle[]): number[] {
   });
 }
 
-function swings(c: Candle[], atr: number[]): Pivot[] {
+export function swings(c: Candle[], atr: number[]): Pivot[] {
   const out: Pivot[] = [], k = 3;
   for (let i = k; i < c.length - k; i++) {
     let h = true, l = true;
