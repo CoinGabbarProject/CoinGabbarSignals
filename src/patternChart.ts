@@ -544,6 +544,22 @@ export function initPatternCharts(
                 const cp = cleanPts(sh.pts);
         if (cp.length >= 2) s.setData(cp.map((x) => ({ time: timeAt(x.i), value: x.price })));
       }
+
+            // Triple Top / Bottom: shade the area between the three swings and the neckline
+      const neck = found.lines[2]?.[0]?.price, lead = found.lines[0];
+      if (/triple (top|bottom)/i.test(p.pattern) && neck !== undefined && lead && found.touches.length === 5) {
+        const a = lead[0]!, b = found.touches[0]!, z = found.touches[4]!;
+        const cross = (x: Pt2, y: Pt2): Pt2 => ({ i: Math.round(x.i + ((y.i - x.i) * (neck - x.price)) / (y.price - x.price || 1)), price: neck });
+        const end = lead.length > 6 ? [cross(z, lead[6]!)] : [];
+        const fill = cleanPts([cross(a, b), ...found.touches, ...end]);
+        const rgb = p.bias === "BEARISH" ? "224,64,95" : "15,159,102";
+        const area = chart.addSeries(BaselineSeries, {
+          baseValue: { type: "price", price: neck },
+          topFillColor1: `rgba(${rgb},.16)`, topFillColor2: `rgba(${rgb},.16)`, bottomFillColor1: `rgba(${rgb},.16)`, bottomFillColor2: `rgba(${rgb},.16)`,
+          topLineColor: "rgba(0,0,0,0)", bottomLineColor: "rgba(0,0,0,0)", priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+        });
+        area.setData(fill.map((x) => ({ time: timeAt(x.i), value: x.price })));
+      }
       createSeriesMarkers(series, found.touches.map((x, k) => ({ x, k })).filter(({ x }) => x.i >= 0 && x.i < candles.length).map(({ x, k }) => ({
         time: sec(x.i),
         position: x.price >= (candles[x.i]!.high + candles[x.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
