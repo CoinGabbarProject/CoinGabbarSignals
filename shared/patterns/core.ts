@@ -585,6 +585,92 @@ function boundary(x: Ctx, kind: PatternKind): BCand[] {
   return out;
 }
 
+/* ------------------------------------------------------------------ broadening formation (megaphone) */
+
+/**
+ * Textbook broadening formation: >= 5 alternating pivots, every high higher than the last and
+ * every low lower than the last, so the two trend lines DIVERGE.
+ * Reversal pattern: price leaves through the line OPPOSITE the final touch
+ * (last pivot = low -> up through upper line, last pivot = high -> down through lower line).
+ * Minimum target = widest height of the formation.
+ */
+function broadening(x: Ctx): BCand[] {
+  const { c, last, A } = x, out: BCand[] = [];
+  const zz = zigzag(x.fr2, x.atr, 1.6);
+  const lo = Math.max(0, zz.length - 14);
+  for (let s = lo; s < zz.length - 4; s++) {
+    for (let e = s + 4; e < zz.length; e++) {
+      const seg = zz.slice(s, e + 1);
+      const H = seg.filter(p => p.type === 'H'), L = seg.filter(p => p.type === 'L');
+      if (H.length < 2 || L.length < 2) continue;
+      const start = seg[0]!.i, end = seg[seg.length - 1]!.i, D = end - start;
+      if (D < 12 || last - start > x.maxBars + 15) continue;
+      const Aw = avg(x.atr.slice(start, end + 1)), tol = 0.3 * Aw;
+      let hUp = 0, lDn = 0, shrink = false;
+      for (let k = 1; k < H.length; k++) { const d = H[k]!.price - H[k - 1]!.price; if (d < -tol) shrink = true; if (d > tol) hUp++; }
+      for (let k = 1; k < L.length; k++) { const d = L[k]!.price - L[k - 1]!.price; if (d > tol) shrink = true; if (d < -tol) lDn++; }
+      if (shrink || hUp < 1 || lDn < 1) continue;
+      if (H[H.length - 1]!.price - H[0]!.price < 0.5 * Aw || L[0]!.price - L[L.length - 1]!.price < 0.5 * Aw) continue;
+      const sw = seg.slice(1).map((p, k) => Math.abs(p.price - seg[k]!.price));
+      if (sw[sw.length - 1]! < 1.3 * sw[0]! || Math.min(...sw.slice(1)) < 0.6 * sw[0]!) continue;
+      const u = fit(H), d = fit(L);
+      if (u.maxErr > 0.3 * Aw || d.maxErr > 0.3 * Aw) continue;
+      const w0 = u.at(start) - d.at(start), wE = u.at(end) - d.at(end);
+      if (w0 < 0.5 * Aw || wE < 3.5 * Aw || wE / w0 < 1.3) continue;
+      const W = (w0 + wE) / 2, mu = u.m * D, md = d.m * D, ratio = wE / w0;
+      if (mu < 0.15 * W || md > -0.15 * W) continue;
+      let bad = false;
+      for (let j = start; j <= end && !bad; j++) {
+        const cl = c[j]!.close;
+        if (cl > u.at(j) + 0.4 * Aw || cl < d.at(j) - 0.4 * Aw) bad = true;
+        if (c[j]!.high > u.at(j) + 1.0 * Aw || c[j]!.low < d.at(j) - 1.0 * Aw) bad = true;
+      }
+      if (bad) continue;
+      const want: 1 | -1 = seg[seg.length - 1]!.type === 'L' ? 1 : -1;
+      let brk = -1, dead = false;
+      for (let j = end + 1; j <= last; j++) {
+        const cl = c[j]!.close, aj = x.atr[j]!;
+        if (want === 1) {
+          if (cl < d.at(j) - 0.4 * aj) { dead = true; break; }
+          if (cl > u.at(j) + x.brkAtr * aj && strongBreak(c, j, 1)) { brk = j; break; }
+        } else {
+          if (cl > u.at(j) + 0.4 * aj) { dead = true; break; }
+          if (cl < d.at(j) - x.brkAtr * aj && strongBreak(c, j, -1)) { brk = j; break; }
+        }
+      }
+      if (dead) continue;
+      let res: Res, dist = 0, bias: Bias = 'NEUTRAL';
+      const cl = c[last]!.close;
+      if (brk >= 0) {
+        if (last - brk > MAX_BREAK_AGE) continue;
+        const line = want === 1 ? u.at(last) : d.at(last);
+        if (want === 1 ? cl < line - 0.5 * A : cl > line + 0.5 * A) continue;
+        if (Math.abs(cl - line) > wE) continue;
+        res = { status: 'CONFIRMED', brk }; bias = want === 1 ? 'BULLISH' : 'BEARISH';
+      } else {
+        if (last - end > Math.max(20, D)) continue;
+        if (cl > u.at(last) + 0.3 * A || cl < d.at(last) - 0.3 * A) continue;
+        res = { status: 'FORMING', brk: -1 };
+        dist = Math.min(Math.abs(u.at(last) - cl), Math.abs(cl - d.at(last)));
+      }
+      let lowBefore = Infinity;
+      for (let j = Math.max(0, start - 40); j < start; j++) lowBefore = Math.min(lowBefore, c[j]!.low);
+      const rose = Number.isFinite(lowBefore) && c[start]!.close - lowBefore > 2 * Aw, fell = priorDrop(x, start, c[start]!.close) > 2 * Aw;
+      const prior = (want === 1 ? fell : rose) ? 0.9 : 0.4;
+      const fitQ = 1 - 0.5 * (u.maxErr + d.maxErr) / (0.3 * Aw);
+      const up0 = { i: start, price: u.at(start) }, uL = { i: last, price: u.at(last) }, d0 = { i: start, price: d.at(start) }, dL = { i: last, price: d.at(last) };
+      out.push({
+        bias, res, dist,
+        raw: {
+          points: seg, lines: [[up0, uL], [d0, dL]], edgeAt: i => u.at(i), fail: d.at(last), start, done: end,
+          height: wE, reach: 0.6 * wE, fit: 0.75 * clamp01(fitQ) + 0.25 * clamp01((ratio - 1.3) / 1), prior, touches: seg.length,
+        },
+      });
+    }
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ public API */
 
 const MIRROR: Partial<Record<PatternKind, PatternKind>> = {
