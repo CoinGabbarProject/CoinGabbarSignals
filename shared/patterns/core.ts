@@ -719,7 +719,7 @@ export function detectRule(candles: Candle[], rule: Rule): PatternResult[] {
   };
 
   if (BOUNDARY.has(kind)) {
-    for (const b of boundary(base, kind)) consider({ r: b.raw, bias: b.bias, res: b.res, score: scoreOf(base, b.raw, b.res, b.dist) - penalty });
+    for (const b of (kind === 'broadening' ? broadening(base) : boundary(base, kind))) consider({ r: b.raw, bias: b.bias, res: b.res, score: scoreOf(base, b.raw, b.res, b.dist) - penalty });
   } else {
     const bias: Bias = sign === 1 ? 'BULLISH' : 'BEARISH';
     for (const r of bullishCandidates(base, kind)) {
