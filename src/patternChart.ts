@@ -529,7 +529,7 @@ export function initPatternCharts(
       fromSaved() ?? tryWindow(300) ?? tryWindow(220) ?? tryWindow(180) ?? tryWindow(150) ?? tryWindow(120) ?? tryWindow(100) ?? tryWindow(80) ??
       detectStrictPatterns(used).find((d) => d.name === p.pattern) ?? ((approx = true), approxGeo());
         // Show the complete fetched candle history by default
-    let first = 0;
+        let first = Math.max(0, candles.length - 80);
 
     if (!found) {
             verify.textContent = "ℹ Pattern outline is not drawn: the live candles moved after this scan. Tap Scan Now to refresh.";
