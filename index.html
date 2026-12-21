@@ -9157,10 +9157,11 @@ tbody.innerHTML = css + `
   `}
 
     ${recent.length > 15 ? `
-    <button type="button" class="pc-latest-footer" data-pattern-showall="1">
+        <div class="pc-latest-footer">
       Showing ${visible.length} of ${recent.length} patterns
-      · ${showAll ? "Show Less" : "View All Patterns"}
-    </button>
+      ${hasMore ? `· <button type="button" class="pc-latest-footer" data-pattern-more="1">Load 500 more</button>` : ""}
+      ${pcLimit > 15 ? `· <button type="button" class="pc-latest-footer" data-pattern-less="1">Show Less</button>` : ""}
+    </div>
   ` : `
     <div class="pc-latest-footer">
       Showing ${visible.length} of ${recent.length} patterns
