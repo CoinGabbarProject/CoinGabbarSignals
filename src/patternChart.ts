@@ -567,7 +567,9 @@ export function initPatternCharts(
         color,
         text: String(k + 1),
       })));
-      first = Math.min(first, ...found.touches.map((x) => x.i - 5), ...found.lines.flat().map((x) => x.i - 5));
+            // zoom to the pattern: a little room on the left, never fewer than 40 candles
+      const start = Math.min(...found.touches.map((x) => x.i), ...found.lines.flat().map((x) => x.i));
+      first = Math.max(0, Math.min(start - 8, candles.length - 40));
       verify.textContent = approx
         ? `≈ Approximate outline from this scan's swing points (${found.touches.length} points)`
         : `✔ Verified on chart · numbered dots = ${found.touches.length} pattern points`;
