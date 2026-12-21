@@ -16,7 +16,7 @@ const fmt = (n: number) => {
   return /e/i.test(s) ? n.toFixed(12).replace(/0+$/, '') : s;
 };
 
-function atrSeries(c: Candle[]): number[] {
+export function atrSeries(c: Candle[]): number[] {
   let a = 0;
   return c.map((x, i) => {
     const pc = i ? c[i - 1]!.close : x.close;
