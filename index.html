@@ -9174,10 +9174,15 @@ status.textContent =
 
 // Entire list row is clickable.
 tbody.onclick = async event => {
-  const more = event.target.closest("[data-pattern-showall]");
+    if (event.target.closest("[data-pattern-more]")) {
+    const cur = window.__pcLimit || 15;
+    window.__pcLimit = cur < 500 ? 500 : cur + 500;
+    render();
+    return;
+  }
 
-  if (more) {
-    window.__pcShowAll = !window.__pcShowAll;
+  if (event.target.closest("[data-pattern-less]")) {
+    window.__pcLimit = 15;
     render();
     return;
   }
