@@ -43,7 +43,7 @@ export function swings(c: Candle[], atr: number[]): Pivot[] {
   return out;
 }
 
-function breakoutCandle(c: Candle[], j: number): boolean {
+export function breakoutCandle(c: Candle[], j: number): boolean {
   const x = c[j]!, range = x.high - x.low;
   if (range <= 0 || x.close <= x.open || (x.close - x.low) / range < 0.6) return false;
   const vols = c.slice(Math.max(0, j - 20), j).map(v => v.volume ?? 0);
