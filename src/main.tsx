@@ -1063,6 +1063,10 @@ function renderPerformancePage(signals: DashboardSignal[]): void {
 
   const winPanel = byTitle(/^Win Rate$/i);
   if (!winPanel) return;
+    renderPerfFilter(winPanel.parentElement ?? winPanel);
+  if (perfSource !== "ALL") {
+    signals = signals.filter((s) => isPatternSignal(s) === (perfSource === "PATTERN"));
+  }
   renderScoreBands(signals, winPanel);
 
   const avgPanel = byTitle(/^Average (R|Risk Reward)/i);
