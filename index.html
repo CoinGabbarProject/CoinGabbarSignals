@@ -1713,6 +1713,15 @@ document.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>{
           </div>
 
           
+<style>
+.pc-tabs{display:flex;gap:8px;margin:12px 0}
+.pc-tabs button{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(127,150,180,.35);background:transparent;color:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.pc-tabs button.active{background:#19df91;border-color:#19df91;color:#04121f}
+</style>
+<div class="pc-tabs">
+  <button type="button" class="active" data-pc-tab="all">All Patterns</button>
+  <button type="button" data-pc-tab="calls">🎯 Trading Calls <span id="pc-call-count"></span></button>
+</div>
 <div class="pc-toolbar">
   <div class="pc-filter">
     <label for="pattern-tf">TIMEFRAME</label>
