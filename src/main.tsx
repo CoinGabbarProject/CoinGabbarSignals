@@ -1924,8 +1924,15 @@ function renderRecentSignals(signals: DashboardSignal[]): void {
           !isClosedSignal(s),
       );
 
+      if (isHistoryPage) renderHistoryFilter(section);
+
     const sortedSignals = visibleSignals
-    .slice()
+    .filter(
+      (s) =>
+        !isHistoryPage ||
+        historySource === "ALL" ||
+        isPatternSignal(s) === (historySource === "PATTERN"),
+    )
     .sort(
       (a, b) =>
         (dashboardDate(b.createdAt) ?? 0) -
