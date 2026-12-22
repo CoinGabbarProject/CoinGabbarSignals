@@ -1871,6 +1871,36 @@ document.addEventListener("click", (ev) => {
   void refreshDashboardAnalytics();
 });
 
+// Signal History: All / Pattern / Engine filter
+type HistorySource = "ALL" | "PATTERN" | "ENGINE";
+let historySource: HistorySource = "ALL";
+
+function isPatternSignal(s: DashboardSignal): boolean {
+  return String(s.strategyVersion ?? "").startsWith("PATTERN");
+}
+
+function renderHistoryFilter(section: Element): void {
+  let bar = section.querySelector<HTMLDivElement>("[data-history-filter]");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.setAttribute("data-history-filter", "true");
+    bar.style.cssText = "display:flex;gap:6px;margin:0 0 8px";
+    section.querySelector("table")?.before(bar);
+  }
+  const options: [HistorySource, string][] = [["ALL", "All"], ["PATTERN", "🧩 Pattern"], ["ENGINE", "Engine"]];
+  bar.innerHTML = options
+    .map(([value, label]) =>
+      `<button type="button" data-history-source="${value}" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid #7c5cff;background:${historySource === value ? "#7c5cff" : "transparent"};color:${historySource === value ? "#fff" : "inherit"}">${label}</button>`)
+    .join("");
+}
+
+document.addEventListener("click", (ev) => {
+  const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-history-source]");
+  if (!btn) return;
+  historySource = btn.dataset.historySource as HistorySource;
+  void refreshDashboardAnalytics();
+});
+
 function renderRecentSignals(signals: DashboardSignal[]): void {
   const section = document.querySelector(".panel.recent");
 
