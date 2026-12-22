@@ -3,10 +3,10 @@ import type { DerivativesInput } from "../../shared/scoring.js";
 
 import type { MarketData, MarketDataConfig, MarketSnapshot, OrderBookSnapshot, Ticker24h } from "./marketData.js";
 
-const BAR: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1Dutc" };
-const BAR_MS: Record<Timeframe, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "1H": 36e5, "4H": 144e5, "1D": 864e5 };
-const STAT: Record<Timeframe, string> = { "1m": "5m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1D" };
-const TAKER: Record<Timeframe, string> = { "1m": "5m", "5m": "5m", "15m": "5m", "30m": "5m", "1H": "1H", "4H": "1H", "1D": "1D" };
+const BAR: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1Dutc", "1W": "1Wutc", "1M": "1Mutc" };
+const BAR_MS: Record<Timeframe, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "1H": 36e5, "4H": 144e5, "1D": 864e5, "1W": 6048e5, "1M": 2592e6 };
+const STAT: Record<Timeframe, string> = { "1m": "5m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1D", "1W": "1D", "1M": "1D" };
+const TAKER: Record<Timeframe, string> = { "1m": "5m", "5m": "5m", "15m": "5m", "30m": "5m", "1H": "1H", "4H": "1H", "1D": "1D", "1W": "1D", "1M": "1D" };
 
 const toNum = (v: unknown): number => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
