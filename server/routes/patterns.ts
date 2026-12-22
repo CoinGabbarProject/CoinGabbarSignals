@@ -23,7 +23,7 @@ const router = Router();
 const market = createMarketData(undefined, true); // wait out an exchange rate limit instead of failing
 
 const TIMEFRAMES: Timeframe[] = [
-  "5m", "15m", "30m", "1H", "4H", "1D"
+  "5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M"
 ];
 
 const MAX_AGE = 10; // older patterns are not shown
