@@ -563,7 +563,7 @@ router.get("/patterns/history", async (req, res) => {
     const page = Math.max(1, Number(req.query.page) || 1);
 
         const limit = Math.min(
-      1000,
+      10000,
       Math.max(1, Number(req.query.limit) || 50)
     );
 
