@@ -306,7 +306,8 @@ function buildFound(
   );
 
   if (analysis) {
-    analysis.category = getPatternCategory(p.name);
+        analysis.category = getPatternCategory(p.name);
+    Object.assign(analysis, buildPatternCall(candles, p));
   }
 
   return {
