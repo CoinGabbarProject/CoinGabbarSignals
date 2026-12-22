@@ -136,6 +136,11 @@ const CSS = `
   background:#e7f0fb;
   border-color:#b8cee6;
 }
+.pc-tech{margin-top:10px;padding:10px;border-radius:10px;background:rgba(127,150,180,.08);font-size:11px}
+.pc-tech-head,.pc-call-head{display:flex;justify-content:space-between;gap:8px;font-weight:800;margin-bottom:6px}
+.pc-call{margin-top:10px;padding:10px;border-radius:10px;border:1.5px solid currentColor}
+.pc-call .pcx-grid>div,.pc-tech .pcx-grid>div{color:#172b45}
+.pc-note{margin-top:8px;font-size:10px;font-weight:650;color:#65758b}
 .pc-analysis{
   margin-top:16px;
   padding:14px;
