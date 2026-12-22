@@ -1690,7 +1690,7 @@ async function fetchMiniCandles(symbol: string, tf: string): Promise<MiniCandle[
     throw new Error("empty candles");
   } catch (err) {
     const base = symbol.replace(/USDT$/, "");
-    const bar = tf === "1D" ? "1Dutc" : tf;
+    const bar = tf === "1D" ? "1Dutc" : tf === "1W" ? "1Wutc" : tf === "1M" ? "1Mutc" : tf;
     for (const inst of [`${base}-USDT-SWAP`, `${base}-USDT`]) {
       try {
         const r = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${inst}&bar=${bar}&limit=300`);
