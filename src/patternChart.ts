@@ -239,6 +239,32 @@ const keyOf = (p: Found): string => `${p.symbol}|${p.pattern}|${p.timeframe}`;
 const fmtTime = (ms: number): string =>
   new Date(ms).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }) + " IST";
 
+/** Technical score + Trading Call box shown on every pattern card. */
+function callHtml(p: Found): string {
+  const t = p.analysis?.technical;
+  if (!t) return "";
+  const c = p.analysis.call;
+  const row = (label: string, x: { score: number; note: string }): string =>
+    `<div><span>${label} · ${esc(x.score)}/25</span>${esc(x.note)}</div>`;
+  const cls = (d: string): string => (d === "BULLISH" ? "pc-up" : d === "BEARISH" ? "pc-down" : "pc-flat");
+  const tech = `<div class="pc-tech">
+    <div class="pc-tech-head"><span>Technical Score ${esc(t.score)}/100</span><span class="${cls(t.direction)}">${esc(t.direction)}</span></div>
+    <div class="pcx-grid">${row("Trend", t.trend)}${row("RSI", t.rsi)}${row("Volume", t.volume)}${row("S/R", t.sr)}</div>
+    ${c ? "" : `<div class="pc-note">No Trading Call: ${esc(p.analysis.callNote)}</div>`}
+  </div>`;
+  if (!c) return tech;
+  return `${tech}<div class="pc-call ${c.side === "LONG" ? "pc-up" : "pc-down"}">
+    <div class="pc-call-head"><span>🎯 Trading Call · ${esc(c.side)}</span><span>Confidence ${esc(c.confidence)}%</span></div>
+    <div class="pcx-grid">
+      <div><span>Entry</span>${esc(c.entry)}</div>
+      <div><span>Stop Loss</span>${esc(c.stop)}</div>
+      <div><span>TP1 · 2R</span>${esc(c.tp1)}</div>
+      <div><span>TP2 · 3R</span>${esc(c.tp2)}</div>
+    </div>
+    <div class="pc-note">Breakout candle: ${esc(fmtTime(Number(c.calledAt)))} · Not financial advice</div>
+  </div>`;
+}
+
 type Pt2 = { i: number; price: number };
 type Shape = { pts: Pt2[]; dashed?: boolean; w?: number };
 
