@@ -82,7 +82,7 @@ export const DEFAULT_MARKET_CONFIG: MarketDataConfig = {
 };
 
 export const BINANCE_INTERVAL: Record<Timeframe, string> = {
-  "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d",
+  "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h",  "1D": "1d", "1W": "1w", "1M": "1M",
 };
 /** Higher timeframe used for confirmation. 1D has none, so it scores 0 and is listed as unavailable. */
 export const CONFIRMATION_TF: Record<Timeframe, Timeframe | null> = {
@@ -93,7 +93,7 @@ export const EXECUTION_TF: Record<Timeframe, Timeframe> = {
 };
 // openInterestHist / long-short ratio only support these periods (no 1m)
 const STATS_PERIOD: Record<Timeframe, string> = {
-  "1m": "5m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d",
+  "1m": "5m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h",  "1D": "1d", "1W": "1w", "1M": "1M",
 };
 
 const toNum = (v: unknown): number => {
