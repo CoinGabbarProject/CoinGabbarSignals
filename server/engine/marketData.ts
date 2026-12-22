@@ -86,10 +86,10 @@ export const BINANCE_INTERVAL: Record<Timeframe, string> = {
 };
 /** Higher timeframe used for confirmation. 1D has none, so it scores 0 and is listed as unavailable. */
 export const CONFIRMATION_TF: Record<Timeframe, Timeframe | null> = {
-  "1m": "5m", "5m": "15m", "15m": "1H", "30m": "4H", "1H": "4H", "4H": "1D", "1D": null,
+  "1m": "5m", "5m": "15m", "15m": "1H", "30m": "4H", "1H": "4H", "4H": "1D",  "1D": null, "1W": "1M", "1M": null,
 };
 export const EXECUTION_TF: Record<Timeframe, Timeframe> = {
-  "1m": "1m", "5m": "1m", "15m": "1m", "30m": "1m", "1H": "5m", "4H": "15m", "1D": "1H",
+  "1m": "1m", "5m": "1m", "15m": "1m", "30m": "1m", "1H": "5m", "4H": "15m", "1D": "1H", "1W": "4H", "1M": "1D",
 };
 // openInterestHist / long-short ratio only support these periods (no 1m)
 const STATS_PERIOD: Record<Timeframe, string> = {
