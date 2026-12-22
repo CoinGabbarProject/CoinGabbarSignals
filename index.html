@@ -8676,8 +8676,7 @@ const sortFilter = document.getElementById("pattern-sort");
 // Load saved patterns from MongoDB.
 try {
   const historyResponse = await fetch(
-        API + "/patterns/history?days=365&limit=10000" + (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "") +
-    (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "")
+                API + "/patterns/history?days=365&limit=10000" + (tf.value !== "ALL" ? "&timeframe=" + encodeURIComponent(tf.value) : "")
   );
 
   if (historyResponse.ok) {
