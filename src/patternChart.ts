@@ -434,7 +434,8 @@ export function initPatternCharts(
     verify.textContent = "Loading chart…";
     el.prepend(host);
     host.after(verify);
-    (el.querySelector(".pc-btn") as HTMLElement).textContent = "Hide chart";
+    const toggle = el.querySelector(".pc-btn");
+    if (toggle) toggle.textContent = "Hide chart";
 
     let candles: Candle[];
     try {
