@@ -421,7 +421,7 @@ export function initPatternCharts(
     live = null;
   };
 
-  async function openChart(p: Found): Promise<void> {
+    async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
     const key = keyOf(p);
     const el = card(key);
         if (!el) return;
