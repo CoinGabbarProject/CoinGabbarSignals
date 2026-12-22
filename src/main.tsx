@@ -62,9 +62,9 @@ type DashboardSignal = {
   exit?: number;
   pnlR?: number;
   realizedR?: number;
-  rMultiple?: number;
+    rMultiple?: number;
+  strategyVersion?: string | null;
 };
-
 type SignalsResponse = {
   success?: boolean;
   count?: number;
