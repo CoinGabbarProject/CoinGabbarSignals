@@ -9172,7 +9172,8 @@ const listHTML = visible.map(p => `
         ${timeAgo(p.detectedAt)}
       </span>
 
-      ${dtLines(p)}
+            ${dtLines(p)}
+      ${callLines(p)}
     </span>
 
     ${statusBadge(p.status)}
