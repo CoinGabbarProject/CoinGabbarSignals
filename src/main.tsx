@@ -1364,7 +1364,7 @@ function destroyMiniChart(id: string): void {
   miniCharts.delete(id);
 }
 
-const MINI_TF_MS: Record<string, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "1H": 36e5, "4H": 144e5, "1D": 864e5 };
+const MINI_TF_MS: Record<string, number> = { "1m": 6e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "1H": 36e5, "4H": 144e5, "1D": 864e5, "1W": 6048e5, "1M": 2592e6 };
 const MINI_CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const miniLeft = (ms: number): string => {
   const s = Math.max(0, Math.floor(ms / 1000));
