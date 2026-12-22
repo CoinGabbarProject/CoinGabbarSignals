@@ -77,7 +77,7 @@ async function exitIfWeak(signal: FinalSignal, store: SignalStore, now: number, 
 }
 // Persist one signal at a time so the per-direction limit below cannot be raced by the worker pool.
 let persistLock: Promise<unknown> = Promise.resolve();
-function serial<T>(fn: () => Promise<T>): Promise<T> {
+export function serial<T>(fn: () => Promise<T>): Promise<T> {
   const run = persistLock.then(fn, fn);
   persistLock = run.catch(() => undefined);
   return run;
