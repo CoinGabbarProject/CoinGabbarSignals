@@ -8816,6 +8816,17 @@ const render = () => {
   const query = searchInput
     ? searchInput.value.trim().toLowerCase()
     : "";
+  // Trading Calls tab: only calls whose breakout candle is still fresh.
+  const TF_MIN = { "5m": 5, "15m": 15, "30m": 30, "1H": 60, "4H": 240, "1D": 1440, "1W": 10080, "1M": 43200 };
+  const isFreshCall = p => {
+    const c = p.analysis && p.analysis.call;
+    return !!c && Date.now() - Number(c.calledAt) <= 7 * (TF_MIN[p.timeframe] || 60) * 60000;
+  };
+  const callsTab = window.__pcTab === "calls";
+  document.querySelectorAll("[data-pc-tab]").forEach(b =>
+    b.classList.toggle("active", b.dataset.pcTab === (callsTab ? "calls" : "all")));
+  const callCount = document.getElementById("pc-call-count");
+  if (callCount) callCount.textContent = "(" + patterns.filter(isFreshCall).length + ")";
 
   const filtered = patterns.filter(p => {
     const biasOK =
