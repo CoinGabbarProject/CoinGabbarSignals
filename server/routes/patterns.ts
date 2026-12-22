@@ -510,6 +510,56 @@ async function savePatternHistory(patterns: FoundPattern[]) {
   }
 }
 
+// ==========================================
+// CONFIRMED PATTERN CALLS -> ACTIVE SIGNALS
+// ==========================================
+
+async function publishCalls(symbols: string[], scannedTf: Timeframe, scanned: FoundPattern[]): Promise<void> {
+  if (["false", "0", "no"].includes((process.env.PATTERN_SIGNALS_ENABLED || "true").toLowerCase())) return;
+
+  const timeframes = (process.env.PATTERN_SIGNAL_TIMEFRAMES || "1H,4H,1D")
+    .split(",")
+    .map(t => t.trim() as Timeframe)
+    .filter(t => TIMEFRAMES.includes(t));
+
+  const store = new MongoSignalStore(getMongoDB());
+  const sent = getMongoDB().collection<{ _id: string; at: Date }>("pattern_signal_sent");
+  const claims = {
+    async claim(id: string): Promise<boolean> {
+      const r = await sent.updateOne({ _id: id }, { $setOnInsert: { at: new Date() } }, { upsert: true });
+      return r.upsertedCount === 1;
+    },
+    async release(id: string): Promise<void> {
+      await sent.deleteOne({ _id: id });
+    },
+  };
+
+  let published = 0;
+  for (const timeframe of timeframes) {
+    let patterns = scanned;
+    if (timeframe !== scannedTf) {
+      patterns = (await scanAll(symbols, timeframe)).patterns;
+      if (patterns.length) await savePatternHistory(patterns);
+    }
+
+    // Strongest call first, so it wins when one coin has several.
+    const calls = patterns
+      .flatMap(p => p.analysis?.call && p.analysis.technical
+        ? [{ symbol: p.symbol, timeframe, pattern: p.pattern, price: p.price, call: p.analysis.call, technical: p.analysis.technical }]
+        : [])
+      .sort((a, b) => b.call.confidence - a.call.confidence);
+
+    for (const x of calls) {
+      try {
+        if (await publishPatternSignal(x, store, claims)) published++;
+      } catch (e) {
+        console.error(`[pattern signals] ${x.symbol} ${timeframe} failed:`, e);
+      }
+    }
+  }
+  if (published) console.log(`[pattern signals] ${published} new signal(s) published`);
+}
+
 let historyCollectorRunning = false;
 
 /**
