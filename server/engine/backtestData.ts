@@ -29,7 +29,7 @@ export interface HistoryConfig { host: string; timeoutMs: number; pageDelayMs: n
 export const DEFAULT_HISTORY_CONFIG: HistoryConfig = {
   host: "https://www.okx.com", timeoutMs: 10_000, pageDelayMs: 350, retries: 3,
 };
-const OKX_BAR: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1Dutc" };
+const OKX_BAR: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1H", "4H": "4H", "1D": "1Dutc", "1W": "1Wutc", "1M": "1Mutc" };     
 
 export type Bias = 1 | -1 | 0;
 
