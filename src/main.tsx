@@ -1024,6 +1024,32 @@ const trailHitLine = (signal: DashboardSignal): string => {
   return `<small style="display:block;font-weight:500;opacity:.8">${dashboardEscape(txt)}</small>`;
 };
 
+// Performance page: All / Pattern / Engine filter
+let perfSource: HistorySource = "ALL";
+
+function renderPerfFilter(anchor: HTMLElement): void {
+  let bar = document.querySelector<HTMLDivElement>("[data-perf-filter]");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.setAttribute("data-perf-filter", "true");
+    bar.style.cssText = "display:flex;gap:6px;margin:0 0 8px";
+    anchor.before(bar);
+  }
+  const options: [HistorySource, string][] = [["ALL", "All"], ["PATTERN", "🧩 Pattern"], ["ENGINE", "Engine"]];
+  const html = options
+    .map(([value, label]) =>
+      `<button type="button" data-perf-source="${value}" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:11px;border:1px solid #7c5cff;background:${perfSource === value ? "#7c5cff" : "transparent"};color:${perfSource === value ? "#fff" : "inherit"}">${label}</button>`)
+    .join("");
+  if (bar.innerHTML !== html) bar.innerHTML = html;
+}
+
+document.addEventListener("click", (ev) => {
+  const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>("[data-perf-source]");
+  if (!btn) return;
+  perfSource = btn.dataset.perfSource as HistorySource;
+  void refreshDashboardAnalytics();
+});
+
 function renderPerformancePage(signals: DashboardSignal[]): void {
   const panels = Array.from(
     document.querySelectorAll<HTMLElement>(".panel"),
