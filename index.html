@@ -9349,7 +9349,16 @@ if (daysFilter) {
     if (!document.querySelector("#pattern-results .pc-inline-detail")) await run(true);
     await run(false);
   }
-  window.CGSPatternScanner = { load };
+    window.CGSPatternScanner = { load };
+
+  document.addEventListener("click", event => {
+    const tab = event.target.closest && event.target.closest("[data-pc-tab]");
+    if (!tab) return;
+    window.__pcTab = tab.dataset.pcTab;
+    window.__pcLimit = 15;
+    document.querySelectorAll("[data-pc-tab]").forEach(b => b.classList.toggle("active", b === tab));
+    if (window.__pcRender) window.__pcRender();
+  });
 
   function autoScan() {
     const status = document.getElementById("pattern-status");
