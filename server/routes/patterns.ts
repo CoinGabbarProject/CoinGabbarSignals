@@ -6,6 +6,8 @@ import { createMarketData } from "../engine/okxMarketData.js";
 import { loadScanConfig } from "../config/env.js";
 import { detectStrictPatterns } from "../../shared/strictPatterns.js";
 import type { Detected } from "../../shared/strictPatterns.js";
+import { buildPatternCall } from "../../shared/patternCall.js";
+import type { TechnicalScore, TradingCall } from "../../shared/patternCall.js";
 
 import {
   calcIndicators,
