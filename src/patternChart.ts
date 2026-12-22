@@ -728,6 +728,8 @@ export function initPatternCharts(
           <div><span>Invalid on</span>${esc(p.fail ?? "—")}</div>
                 </div>
 
+                ${callHtml(p)}
+
         ${p.analysis ? `
         <details class="pc-analysis">
           <summary>▤ Complete Technical Analysis</summary>
