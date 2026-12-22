@@ -8933,6 +8933,19 @@ const dtLines = p => {
   return `<span class="pc-latest-time" style="margin-top:3px">${f ? "◷ Forming: " + f : ""}${f && c ? " · " : ""}${c ? "✓ Confirmed: " + c : ""}</span>`;
 };
 
+const callLines = p => {
+  if (!callsTab) return "";
+  const c = p.analysis.call;
+  const color = c.side === "LONG" ? "#07966a" : "#e34e61";
+  return `<span class="pc-latest-pattern" style="color:${color};font-weight:800">
+      ${escapeHtml(c.side)} · Confidence ${escapeHtml(c.confidence)}%
+    </span>
+    <span class="pc-latest-pattern" style="color:#172b45">
+      Entry ${escapeHtml(c.entry)} · SL ${escapeHtml(c.stop)}<br>
+      TP1 ${escapeHtml(c.tp1)} · TP2 ${escapeHtml(c.tp2)}
+    </span>`;
+};
+
 const statusBadge = status => {
   if (status === "CONFIRMED") {
     return `
