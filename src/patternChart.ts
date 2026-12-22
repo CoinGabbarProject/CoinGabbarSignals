@@ -852,5 +852,97 @@ export function initPatternCharts(
     }
   });
 
+  // ---- auto download the chart image when a pattern is confirmed ----
+  const SHOT_API = "https://coingabbarsignals-1.onrender.com/api/v1";
+  const SHOT_TFS = ["5m", "15m", "1H", "4H", "1D"]; // remove the ones you don't want
+  const since = Date.now() - 10 * 60_000; // never download old patterns
+  const read = (k: string): string => { try { return localStorage.getItem(k) ?? ""; } catch { return ""; } };
+  const write = (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } };
+  let on = read("cgs-shot-on") === "1";
+  const done = new Set(read("cgs-shot-done").split("\n").filter(Boolean));
+  let busy = false;
+
+  async function saveShot(p: Found): Promise<boolean> {
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;width:900px";
+    document.body.append(host);
+    let chart: IChartApi | undefined;
+    try {
+      chart = await openChart(p, host);
+      if (!chart) return false;
+      await new Promise((r) => setTimeout(r, 800)); // let the chart paint
+      const shot = chart.takeScreenshot();
+      const k = shot.width / (host.querySelector<HTMLElement>(".pc-chart")?.clientWidth || shot.width);
+      const lines = [
+        `${p.symbol} · ${p.timeframe} · ${p.pattern} · ${p.bias}`,
+        `Confirmed: ${fmtTime(new Date(p.confirmedAt ?? Date.now()).getTime())}`,
+        ...[...host.querySelectorAll(".pc-verify div div")].map((d) => d.textContent ?? ""),
+      ];
+      const out = document.createElement("canvas");
+      const head = Math.round((lines.length * 22 + 16) * k);
+      out.width = shot.width;
+      out.height = shot.height + head;
+      const g = out.getContext("2d");
+      if (!g) return false;
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, out.width, out.height);
+      g.fillStyle = "#142235";
+      g.font = `bold ${Math.round(15 * k)}px system-ui, sans-serif`;
+      lines.forEach((t, i) => g.fillText(t, 12 * k, (26 + i * 22) * k));
+      g.drawImage(shot, 0, head);
+      const blob = await new Promise<Blob | null>((r) => out.toBlob(r, "image/png"));
+      if (!blob) return false;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${p.symbol}_${p.timeframe}_${p.pattern.replace(/\W+/g, "-")}_${Date.now()}.png`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+      return true;
+    } finally {
+      chart?.remove();
+      host.remove();
+    }
+  }
+
+  async function checkConfirmed(): Promise<void> {
+    if (!on || busy || document.visibilityState !== "visible") return;
+    busy = true;
+    try {
+      for (const tf of SHOT_TFS) {
+        const res = await fetch(`${SHOT_API}/patterns/history?status=CONFIRMED&timeframe=${tf}&days=3&limit=100`);
+        if (!res.ok) continue;
+        const body = (await res.json()) as { patterns?: (Found & { id: string })[] };
+        for (const p of body.patterns ?? []) {
+          if (!on) return;
+          if (done.has(p.id) || !(new Date(p.confirmedAt ?? 0).getTime() >= since)) continue;
+          if (!(await saveShot(p))) continue;
+          done.add(p.id);
+          write("cgs-shot-done", [...done].slice(-500).join("\n"));
+        }
+      }
+    } catch (e) {
+      console.error("auto chart download:", e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  const shotBtn = document.createElement("button");
+  shotBtn.type = "button";
+  shotBtn.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;padding:8px 12px;border-radius:99px;border:1px solid #245c94;background:#fff;color:#245c94;font:700 12px system-ui,sans-serif;cursor:pointer";
+  const label = (): void => { shotBtn.textContent = `📥 Auto image: ${on ? "ON" : "OFF"}`; };
+  label();
+  shotBtn.addEventListener("click", () => {
+    on = !on;
+    write("cgs-shot-on", on ? "1" : "0");
+    label();
+    void checkConfirmed();
+  });
+  document.body.append(shotBtn);
+  setInterval(() => void checkConfirmed(), 60_000);
+  void checkConfirmed();
+
   (window as unknown as { CGSRenderPatterns: typeof render }).CGSRenderPatterns = render;
 }
