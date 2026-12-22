@@ -423,9 +423,9 @@ export function initPatternCharts(
 
     async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
     const key = keyOf(p);
-    const el = card(key);
-        if (!el) return;
-    closeChart();
+        const el = offscreen ?? card(key);
+    if (!el) return;
+    if (!offscreen) closeChart();
     el.classList.add("pc-expanded");
     const host = document.createElement("div");
     host.className = "pc-chart";
