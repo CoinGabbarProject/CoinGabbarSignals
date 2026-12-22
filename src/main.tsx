@@ -1995,8 +1995,9 @@ function renderRecentSignals(signals: DashboardSignal[]): void {
           <td>
             <strong>${dashboardEscape(symbol || "—")}</strong>
             <small style="display:block;opacity:.55">
-              ${dashboardEscape(signal.timeframe ?? "—")}
+                            ${dashboardEscape(signal.timeframe ?? "—")}
             </small>
+            ${isPatternSignal(signal) ? '<small style="display:block;color:#7c5cff;font-weight:700">🧩 Pattern</small>' : ""}
           </td>
 
           <td>
