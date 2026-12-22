@@ -4,7 +4,7 @@ import { isValidCandle } from "./validateCandles.js";
 
 export type LiveStatus = "off" | "connecting" | "live" | "reconnecting";
 
-const INTERVAL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d" };
+const INTERVAL: Record<Timeframe, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "4H": "4h", "1D": "1d", "1W": "1w", "1M": "1M" };
 export const PERIOD_MS: Record<Timeframe, number> = {
   "1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1H": 3_600_000, "4H": 14_400_000, "1D": 86_400_000, "1W": 604_800_000, "1M": 2_592_000_000,
 };
