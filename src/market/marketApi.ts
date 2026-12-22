@@ -99,7 +99,7 @@ export async function fetchMarketSnapshot(
   return data as unknown as MarketSnapshotResponse;
 }
 
-const BINANCE_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d" };
+const BINANCE_TF: Record<string, string> = { "1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1H": "1h", "4H": "4h", "1D": "1d", "1W": "1w", "1M": "1M" };
 
 export async function fetchCandles(symbol: string, timeframe: Timeframe, limit: number, signal: AbortSignal): Promise<Candle[]> {
   const ctrl = new AbortController();
