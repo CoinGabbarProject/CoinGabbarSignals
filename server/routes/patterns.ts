@@ -593,9 +593,11 @@ export async function runPatternHistoryCollection(): Promise<void> {
       );
     }
 
-    if (result.patterns.length > 0) {
+        if (result.patterns.length > 0) {
       await savePatternHistory(result.patterns);
     }
+
+    await publishCalls(config.symbols, timeframe, result.patterns);
 
     console.log(
       `[pattern history] timeframe=${timeframe}, ` +
