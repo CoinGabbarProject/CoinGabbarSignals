@@ -31,6 +31,9 @@ const TIMEFRAMES: Timeframe[] = [
 const MAX_AGE = 10; // older patterns are not shown
 
 type PatternAnalysis = {
+  technical?: TechnicalScore;
+  call?: TradingCall | null;
+  callNote?: string;
   category: string;
   duration: number;
   strength: number;
