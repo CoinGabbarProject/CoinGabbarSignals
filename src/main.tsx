@@ -2028,7 +2028,7 @@ function renderRecentSignals(signals: DashboardSignal[]): void {
             <small style="display:block;opacity:.55">
                             ${dashboardEscape(signal.timeframe ?? "—")}
             </small>
-            ${isPatternSignal(signal) ? '<small style="display:block;color:#7c5cff;font-weight:700">🧩 Pattern</small>' : ""}
+            ${isPatternSignal(signal) ? `<small style="display:block;color:#7c5cff;font-weight:700">🧩 ${dashboardEscape(String(signal.rationale ?? "").split(" pattern confirmed")[0] || "Pattern")} · <span style="color:#0f9d58">✓ CONFIRMED</span></small>` : ""}
           </td>
 
           <td>
