@@ -867,10 +867,10 @@ export function initPatternCharts(
 
           <h4>10 · Historical Performance</h4>
           <div class="pcx-grid">
-            <div><span>Historical win rate</span>Backtest required</div>
-            <div><span>Expectancy</span>Backtest required</div>
-            <div><span>Maximum drawdown</span>Backtest required</div>
-            <div><span>Average profit</span>Backtest required</div>
+                        <div><span>Historical win rate</span><span data-perf="win">Loading…</span></div>
+            <div><span>Expectancy</span><span data-perf="exp">Loading…</span></div>
+            <div><span>Maximum drawdown</span><span data-perf="dd">Loading…</span></div>
+            <div><span>Average profit</span><span data-perf="avg">Loading…</span></div>
           </div>
 
         </details>
