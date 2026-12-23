@@ -27,7 +27,15 @@ async function takeShot(target: string | Record<string, string>): Promise<Uint8A
     const url = new URL(site);
     const params = typeof target === "string" ? { patternId: target } : target;
     for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-    await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60_000 });
+        // load only a little pattern history, so the page opens fast on a small server
+    await page.setRequestInterception(true);
+    page.on("request", (request) => {
+      const u = new URL(request.url());
+      if (!u.pathname.endsWith("/patterns/history")) return void request.continue();
+      u.searchParams.set("limit", u.searchParams.has("symbol") ? "100" : "20");
+      void request.continue({ url: u.href });
+    });
+    await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 90_000 });
     const chart = await page.waitForSelector(".pc-inline-detail .pc-chart canvas", { visible: true, timeout: 60_000 });
     if (!chart) return null;
     await new Promise((r) => setTimeout(r, 3000)); // let candles and labels paint
