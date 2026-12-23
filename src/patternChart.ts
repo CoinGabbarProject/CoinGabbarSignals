@@ -449,6 +449,24 @@ export function initPatternCharts(
       : `${same}/${known.length} match ${p.bias} · ${same >= 3 ? "Strong" : same === 2 ? "Partial" : "Weak"}`;
   }
 
+    // Section 09: OKX futures data from our server
+  async function loadDerivatives(p: Found, el: Element): Promise<void> {
+    const show = (key: string, text: string): void => {
+      const cell = el.querySelector(`[data-der="${key}"]`);
+      if (cell) cell.textContent = text;
+    };
+    let d: { fundingRate?: number | null; oiChangePct?: number | null; longShortRatio?: number | null; longLiquidationPct?: number | null } = {};
+    try {
+      const res = await fetch(`https://coingabbarsignals-1.onrender.com/api/v1/patterns/derivatives?symbol=${encodeURIComponent(p.symbol)}`);
+      if (res.ok) d = await res.json();
+    } catch { /* cells show "Not available" */ }
+    const na = "Not available";
+    show("oi", d.oiChangePct == null ? na : `${d.oiChangePct >= 0 ? "+" : ""}${d.oiChangePct.toFixed(2)}% (14h)`);
+    show("funding", d.fundingRate == null ? na : `${(d.fundingRate * 100).toFixed(4)}%`);
+    show("ls", d.longShortRatio == null ? na : d.longShortRatio.toFixed(2));
+    show("liq", d.longLiquidationPct == null ? na : `Longs ${d.longLiquidationPct.toFixed(0)}% · Shorts ${(100 - d.longLiquidationPct).toFixed(0)}%`);
+  }
+
   async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
     const key = keyOf(p);
         const el = offscreen ?? card(key);
