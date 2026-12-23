@@ -805,7 +805,7 @@ export function initPatternCharts(
 
           <h4>08 · Multi-Timeframe Analysis</h4>
           <div class="pcx-grid">
-            <div><span>MTF status</span>Not loaded yet</div>
+            <div><span>MTF status</span><span data-mtf="status">Loading…</span></div>
             <div><span>Alignment</span>Awaiting MTF calculation</div>
           </div>
 
