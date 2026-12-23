@@ -840,10 +840,10 @@ export function initPatternCharts(
 
           <h4>09 · Derivatives Analysis</h4>
           <div class="pcx-grid">
-            <div><span>Open Interest</span>Separate market snapshot required</div>
-            <div><span>Funding Rate</span>Separate market snapshot required</div>
-            <div><span>Long / Short</span>Separate market snapshot required</div>
-            <div><span>Liquidations</span>Separate market snapshot required</div>
+                        <div><span>Open Interest</span><span data-der="oi">Loading…</span></div>
+            <div><span>Funding Rate</span><span data-der="funding">Loading…</span></div>
+            <div><span>Long / Short</span><span data-der="ls">Loading…</span></div>
+            <div><span>Liquidations</span><span data-der="liq">Loading…</span></div>
           </div>
 
           <h4>10 · Historical Performance</h4>
