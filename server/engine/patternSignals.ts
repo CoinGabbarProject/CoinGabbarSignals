@@ -3,6 +3,7 @@ import type { Timeframe } from "../../shared/market.js";
 import type { TechnicalScore, TradingCall } from "../../shared/patternCall.js";
 import type { FinalSignal } from "../models/signal.js";
 import { EXECUTION_TF } from "./marketData.js";
+import { sendPatternImage } from "./patternImage.js";
 import { MAX_OPEN_PER_DIRECTION, serial } from "./scanner.js";
 import type { SignalStore } from "./store.js";
 import { tgPair, tgSend, usd } from "./tracker.js";
