@@ -42,17 +42,18 @@ async function takeShot(target: string | Record<string, string>): Promise<Uint8A
   }
 }
 
-// Sends the website chart under a pattern alert.
-export async function sendAlertImage(slug: string, tf: string, caption: string): Promise<void> {
+// One Telegram message: chart image with the alert text as its caption. false = send text only.
+export async function sendAlertPhoto(slug: string, tf: string, html: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
   const chat = process.env.TELEGRAM_CHAT_ID ?? "";
-  if (!token || !chat) return;
+  if (!token || !chat) return false;
   try {
     const image = await siteShot({ symbol: slug, tf });
-    if (!image) return;
+    if (!image) return false;
     const form = new FormData();
     form.append("chat_id", chat);
-    form.append("caption", caption);
+    form.append("caption", html);
+    form.append("parse_mode", "HTML");
     form.append("photo", new Blob([image], { type: "image/png" }), "pattern.png");
     const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
       method: "POST",
@@ -60,8 +61,9 @@ export async function sendAlertImage(slug: string, tf: string, caption: string):
       signal: AbortSignal.timeout(20_000),
     });
     if (!res.ok) console.warn(`[alert image] Telegram HTTP ${res.status}: ${await res.text()}`);
-    else console.log(`[alert image] sent ${caption}`);
+    return res.ok;
   } catch (e) {
     console.warn("[alert image] failed:", e instanceof Error ? e.message : String(e));
+    return false;
   }
 }
