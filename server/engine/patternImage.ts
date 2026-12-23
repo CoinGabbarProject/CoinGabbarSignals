@@ -23,7 +23,7 @@ export function patternPng(
     if (i >= 0) from = Math.min(from, i - 10);
   }
   const candles = all.slice(Math.max(0, from));
-  const levels = [
+    const levels: (readonly [string, number, string])[] = alert?.levels ?? [
     ["Entry", x.call.entry, "#2f6fed"],
     ["SL", x.call.stop, "#e5484d"],
     ["TP1", x.call.tp1, "#12a875"],
