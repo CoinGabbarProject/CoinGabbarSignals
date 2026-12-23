@@ -24,7 +24,8 @@ export interface PatternCallInput {
   price: number;
   technical: TechnicalScore;
     call: TradingCall;
-  shape?: { touches: { t: number; price: number }[]; lines: { t: number; price: number }[][] };
+    id?: string;
+  shape?: { { touches: { t: number; price: number }[]; lines: { t: number; price: number }[][] };
 }
 
 /** Remembers which calls were already published. claim() returns false for a repeat. */
