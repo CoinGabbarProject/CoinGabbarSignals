@@ -613,6 +613,28 @@ export async function runPatternHistoryCollection(): Promise<void> {
 // GET /api/v1/patterns/history
 // Returns the last 30 days of saved patterns.
 
+router.get("/patterns/derivatives", async (req, res) => {
+  const symbol = String(req.query.symbol || "").toUpperCase();
+  if (!/^[A-Z0-9]{2,20}USDT$/.test(symbol)) {
+    return res.status(400).json({ success: false, error: "Invalid symbol" });
+  }
+  const market = createDerivativesData();
+  const [data, liquidations] = await Promise.all([
+    market.getDerivatives(symbol, "1H").catch(() => null),
+    market.getLiquidations?.(symbol).catch(() => null),
+  ]);
+  const size = (side: "long" | "short") =>
+    (liquidations ?? []).filter(x => x.side === side).reduce((sum, x) => sum + x.quantity, 0);
+  const total = size("long") + size("short");
+  res.json({
+    success: true,
+    fundingRate: data?.fundingRate ?? null,
+    oiChangePct: data?.oiChangePct ?? null,
+    longShortRatio: data?.longShortRatio ?? null,
+    longLiquidationPct: total > 0 ? (size("long") / total) * 100 : null,
+  });
+});
+
 router.get("/patterns/history", async (req, res) => {
   try {
         const collection = historyCollection();
