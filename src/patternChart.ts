@@ -472,7 +472,8 @@ export function initPatternCharts(
         const el = offscreen ?? card(key);
     if (!el) return;
     if (!offscreen) closeChart();
-    if (!offscreen) void loadMtf(p, el);
+        if (!offscreen) void loadMtf(p, el);
+    if (!offscreen) void loadDerivatives(p, el);
     el.classList.add("pc-expanded");
     const host = document.createElement("div");
     host.className = "pc-chart";
