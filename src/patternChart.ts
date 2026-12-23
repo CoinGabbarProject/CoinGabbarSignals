@@ -910,17 +910,25 @@ export function initPatternCharts(
     if (!on || busy || document.visibilityState !== "visible") return;
     busy = true;
     try {
+            const fresh: (Found & { id: string; key: string; at: number })[] = [];
       for (const tf of SHOT_TFS) {
-        const res = await fetch(`${SHOT_API}/patterns/history?status=CONFIRMED&timeframe=${tf}&days=3&limit=100`);
-        if (!res.ok) continue;
-        const body = (await res.json()) as { patterns?: (Found & { id: string })[] };
-        for (const p of body.patterns ?? []) {
-          if (!on) return;
-          if (done.has(p.id) || !(new Date(p.confirmedAt ?? 0).getTime() >= since)) continue;
-          if (!(await saveShot(p))) continue;
-          done.add(p.id);
-          write("cgs-shot-done", [...done].slice(-500).join("\n"));
+        for (const status of ["FORMING", "CONFIRMED"]) {
+          const res = await fetch(`${SHOT_API}/patterns/history?status=${status}&timeframe=${tf}&days=3&limit=100`);
+          if (!res.ok) continue;
+          const body = (await res.json()) as { patterns?: (Found & { id: string; formingAt?: string })[] };
+          for (const p of body.patterns ?? []) {
+            const at = new Date((status === "CONFIRMED" ? p.confirmedAt : p.formingAt) ?? 0).getTime();
+            const key = `${p.id}:${status}`;
+            if (at >= since && !done.has(key)) fresh.push({ ...p, key, at });
+          }
         }
+      }
+      fresh.sort((a, b) => a.at - b.at); // same order as the calls came
+      for (const p of fresh) {
+        if (!on) return;
+        if (!(await saveShot(p))) continue;
+        done.add(p.key);
+        write("cgs-shot-done", [...done].slice(-500).join("\n"));
       }
     } catch (e) {
       console.error("auto chart download:", e);
