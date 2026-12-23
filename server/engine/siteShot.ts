@@ -5,13 +5,13 @@ import puppeteer from "puppeteer-core";
 let queue: Promise<unknown> = Promise.resolve();
 
 // One browser at a time, to save memory.
-export function siteShot(patternId: string): Promise<Uint8Array<ArrayBuffer> | null> {
-  const run = queue.then(() => takeShot(patternId));
+export function siteShot(target: string | Record<string, string>): Promise<Uint8Array<ArrayBuffer> | null> {
+  const run = queue.then(() => takeShot(target));
   queue = run.catch(() => {});
   return run;
 }
 
-async function takeShot(patternId: string): Promise<Uint8Array<ArrayBuffer> | null> {
+async function takeShot(target: string | Record<string, string>): Promise<Uint8Array<ArrayBuffer> | null> {
   const site = process.env.SITE_URL;
   if (!site) return null;
   let browser;
@@ -25,7 +25,8 @@ async function takeShot(patternId: string): Promise<Uint8Array<ArrayBuffer> | nu
     const page = await browser.newPage();
     await page.emulateTimezone("Asia/Kolkata");
     const url = new URL(site);
-    url.searchParams.set("patternId", patternId);
+    const params = typeof target === "string" ? { patternId: target } : target;
+    for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 60_000 });
     const chart = await page.waitForSelector(".pc-inline-detail .pc-chart canvas", { visible: true, timeout: 60_000 });
     if (!chart) return null;
@@ -38,5 +39,29 @@ async function takeShot(patternId: string): Promise<Uint8Array<ArrayBuffer> | nu
     return null;
   } finally {
     await browser?.close();
+  }
+}
+
+// Sends the website chart under a pattern alert.
+export async function sendAlertImage(slug: string, tf: string, caption: string): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
+  const chat = process.env.TELEGRAM_CHAT_ID ?? "";
+  if (!token || !chat) return;
+  try {
+    const image = await siteShot({ symbol: slug, tf });
+    if (!image) return;
+    const form = new FormData();
+    form.append("chat_id", chat);
+    form.append("caption", caption);
+    form.append("photo", new Blob([image], { type: "image/png" }), "pattern.png");
+    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) console.warn(`[alert image] Telegram HTTP ${res.status}: ${await res.text()}`);
+    else console.log(`[alert image] sent ${caption}`);
+  } catch (e) {
+    console.warn("[alert image] failed:", e instanceof Error ? e.message : String(e));
   }
 }
