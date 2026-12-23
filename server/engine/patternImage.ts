@@ -9,7 +9,11 @@ import { siteShot } from "./siteShot.js";
 const require = createRequire(import.meta.url);
 const FONT = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSans.ttf");
 
-export function patternPng(x: PatternCallInput, all: Candle[]): Uint8Array<ArrayBuffer> {
+export function patternPng(
+  x: PatternCallInput,
+  all: Candle[],
+  alert?: { label: string; levels: (readonly [string, number, string])[] }
+): Uint8Array<ArrayBuffer> {
   const touches = x.shape?.touches ?? [];
   const lines = x.shape?.lines ?? [];
   const times = [...touches, ...lines.flat()].map((p) => p.t);
