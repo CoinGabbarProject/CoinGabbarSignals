@@ -1767,7 +1767,14 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
     data.forEach((c, i) => {
       if (c.time <= createdSec) sigIdx = i;
     });
-    const start = Math.max(0, Math.min(sigIdx - 40, data.length - 60)); // peeche sirf signal/entry candle tak
+        let start = Math.max(0, Math.min(sigIdx - 40, data.length - 60)); // peeche sirf signal/entry candle tak
+    // pattern signal: start early enough to show the whole saved pattern
+    const saved = isPatternSignal(signal) ? await loadSavedShape(signal) : null;
+    if (saved) {
+      const firstPoint = Math.min(...saved.flat().map((x) => x.t / 1000));
+      const i = data.findIndex((c) => c.time >= firstPoint);
+      if (i >= 0) start = Math.min(start, Math.max(0, i - 5));
+    }
     const view = data.slice(start);
 
     const first = m.lastFetch === 0;
