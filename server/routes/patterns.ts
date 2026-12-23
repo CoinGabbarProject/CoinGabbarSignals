@@ -545,7 +545,7 @@ async function publishCalls(symbols: string[], scannedTf: Timeframe, scanned: Fo
     // Strongest call first, so it wins when one coin has several.
     const calls = patterns
       .flatMap(p => p.analysis?.call && p.analysis.technical
-        ? [{ symbol: p.symbol, timeframe, pattern: p.pattern, price: p.price, shape: p.shape, call: p.analysis.call, technical: p.analysis.technical }]
+        ? [{ symbol: p.symbol, timeframe, pattern: p.pattern, price: p.price, id: p.id, shape: p.shape, call: p.analysis.call, technical: p.analysis.technical }]
         : [])
       .sort((a, b) => b.call.confidence - a.call.confidence);
 
