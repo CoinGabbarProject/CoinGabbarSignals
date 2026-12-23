@@ -4,6 +4,7 @@ import { Resvg } from "@resvg/resvg-js";
 import type { Candle } from "../../shared/market.js";
 import { createMarketData } from "./okxMarketData.js";
 import type { PatternCallInput } from "./patternSignals.js";
+import { siteShot } from "./siteShot.js";
 
 const require = createRequire(import.meta.url);
 const FONT = require.resolve("dejavu-fonts-ttf/ttf/DejaVuSans.ttf");
