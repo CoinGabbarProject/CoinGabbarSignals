@@ -1853,7 +1853,20 @@ function drawPattern(m: MiniChart, view: PatternCandle[], signal: DashboardSigna
   }
   d.series.forEach((s) => m.chart.removeSeries(s));
 
-  const p = findChartPattern(view);
+    // pattern signals show their own saved pattern; engine signals are detected here
+  const own = isPatternSignal(signal);
+  const ownLines = (savedShapes.get(String(signal.id)) ?? []).map((points) => {
+    const snapped = new Map<number, number>();
+    for (const x of points) {
+      let time = view[0]?.time ?? 0;
+      for (const c of view) if (c.time <= x.t / 1000) time = c.time;
+      snapped.set(time, x.price);
+    }
+    return [...snapped].sort((a, b) => a[0] - b[0]).map(([time, value]) => ({ time, value }));
+  });
+  const p = own
+    ? { name: patternName(signal), bias: signal.side === "SHORT" ? "BEARISH" : "BULLISH", lines: ownLines }
+    : findChartPattern(view);
   const color = p?.bias === "BULLISH" ? "#0f9f66" : p?.bias === "BEARISH" ? "#e0405f" : "#7c5cff";
   d.label.textContent = p ? p.name : "No clear pattern";
   d.label.style.background = p ? color : "#71869d";
