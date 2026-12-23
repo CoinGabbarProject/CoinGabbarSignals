@@ -326,7 +326,8 @@ export class PatternAlertService {
                 const r = await this.send(formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone, this.cfg.linkBase));
                 if (r === "sent") {
           await this.markSeen(c.key, { slug: symbolToSlug(c.symbol), symbol: c.symbol, timeframe: c.tf, pattern: c.p.name, bias: c.p.bias, status: c.p.status, price: c.price, detectedAt: c.times.detected });
-          result.sent++;
+                    result.sent++;
+          if (!isCandlePattern(c.p)) void sendAlertImage(symbolToSlug(c.symbol), c.tf, `📐 ${c.symbol} · ${c.tf} · ${c.p.name} · ${c.p.status}`);
         }
         else if (r === "off") break;
         else result.failed++;                       // not marked, so the next scan tries again
