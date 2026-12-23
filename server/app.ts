@@ -70,7 +70,8 @@ export function createApp(config: ServerConfig, deps: AppDeps = {}): Express {
   app.use("/api/v1", authRouter);
 app.use("/api/v1", patternsRouter);
   app.use("/api/v1", createCoinsRouter({ symbols: config.scan.symbols, alerts: mongoAlertReader() }));
-  app.use("/api/v1", pricesRouter);
+    app.use("/api/v1", pricesRouter);
+  app.use("/api/v1", signalsRouter);
 if (deps.engine && deps.store) app.use("/api/v1", createEngineRouter(deps.engine, deps.store));
   if (deps.settings) app.use("/api/v1", createSettingsRouter(deps.settings, deps.presets));
   app.use("/engine", createBacktestRouter(config.scan, deps.settings));
