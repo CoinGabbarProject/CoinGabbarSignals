@@ -103,6 +103,7 @@ export function publishPatternSignal(
       await claims.release(signal.id);
       throw e;
     }
+        void sendPatternImage(x);
     void tgSend(`🧩 <b>NEW PATTERN SIGNAL</b>\n\n${tgPair(signal)}\n📐 ${x.pattern}\n⭐ Confidence: <b>${signal.score.total}%</b>\n\n📍 Entry: ${usd(signal.entry.min)} – ${usd(signal.entry.max)}\n🛑 SL: ${usd(signal.stopLoss.price)}\n🎯 TP1: ${usd(signal.takeProfit.tp1)}\n🎯 TP2: ${usd(signal.takeProfit.tp2)}\n🎯 TP3: ${usd(signal.takeProfit.tp3)}\n\n⚠️ Not financial advice. Use proper risk management.`);
     return true;
   });
