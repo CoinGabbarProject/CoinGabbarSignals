@@ -54,25 +54,37 @@ async function takeShot(target: string | Record<string, string>): Promise<Uint8A
 }
 
 // One Telegram message: chart image with the alert text as its caption. false = send text only.
-export async function sendAlertPhoto(slug: string, tf: string, html: string): Promise<boolean> {
+export async function sendAlertPhoto(
+  slug: string | null,
+  tf: string,
+  html: string,
+  backup: () => Uint8Array<ArrayBuffer>
+): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
   const chat = process.env.TELEGRAM_CHAT_ID ?? "";
   if (!token || !chat) return false;
   try {
-    const image = await siteShot({ symbol: slug, tf });
-    if (!image) return false;
-    const form = new FormData();
-    form.append("chat_id", chat);
-    form.append("caption", html);
-    form.append("parse_mode", "HTML");
-    form.append("photo", new Blob([image], { type: "image/png" }), "pattern.png");
-    const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
-      method: "POST",
-      body: form,
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) console.warn(`[alert image] Telegram HTTP ${res.status}: ${await res.text()}`);
-    return res.ok;
+    const image = (slug ? await siteShot({ symbol: slug, tf }) : null) ?? backup();
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const form = new FormData();
+      form.append("chat_id", chat);
+      form.append("caption", html);
+      form.append("parse_mode", "HTML");
+      form.append("photo", new Blob([image], { type: "image/png" }), "pattern.png");
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
+        method: "POST",
+        body: form,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (res.ok) return true;
+      const error = await res.text();
+      console.warn(`[alert image] Telegram HTTP ${res.status}: ${error}`);
+      if (res.status !== 429) return false;
+      // Telegram says "too fast": wait, then try once more
+      const wait = Number(/"retry_after":(\d+)/.exec(error)?.[1] ?? 5);
+      await new Promise((r) => setTimeout(r, Math.min(wait, 60) * 1000));
+    }
+    return false;
   } catch (e) {
     console.warn("[alert image] failed:", e instanceof Error ? e.message : String(e));
     return false;
