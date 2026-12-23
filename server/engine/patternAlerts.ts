@@ -6,6 +6,7 @@ import type { Detected } from "../../shared/strictPatterns.js";
 import type { MarketData } from "./marketData.js";
 import { tgSend, usd } from "./tracker.js";
 import { sendAlertPhoto } from "./siteShot.js";
+import { alertPng } from "./patternImage.js";
 import type { TgResult } from "./tracker.js";
 
 // Pattern alerts to Telegram. Uses the same TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID as the signal alerts.
