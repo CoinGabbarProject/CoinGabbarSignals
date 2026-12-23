@@ -949,7 +949,7 @@ export function initPatternCharts(
     void checkConfirmed();
   });
   document.body.append(shotBtn);
-  setInterval(() => void checkConfirmed(), 60_000);
+  setInterval(() => void checkConfirmed(), 20_000);
   void checkConfirmed();
 
   (window as unknown as { CGSRenderPatterns: typeof render }).CGSRenderPatterns = render;
