@@ -72,7 +72,7 @@ export async function sendPatternImage(x: PatternCallInput): Promise<void> {
     const form = new FormData();
     form.append("chat_id", chat);
     form.append("caption", `📐 ${x.symbol} · ${x.timeframe} · ${x.pattern} · ${x.call.side}`);
-    form.append("photo", new Blob([patternPng(x, candles)], { type: "image/png" }), "pattern.png");
+    form.append("photo",new Blob([image], { type: "image/png" }), "pattern.png");
     const res = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
       method: "POST",
       body: form,
