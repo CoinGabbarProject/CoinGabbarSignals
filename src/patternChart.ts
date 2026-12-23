@@ -421,7 +421,35 @@ export function initPatternCharts(
     live = null;
   };
 
-    async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
+      // Section 08: trend on higher timeframes (close vs EMA20 vs EMA50)
+  async function loadMtf(p: Found, el: Element): Promise<void> {
+    const status = el.querySelector<HTMLElement>('[data-mtf="status"]');
+    const align = el.querySelector<HTMLElement>('[data-mtf="align"]');
+    if (!status || !align) return;
+    const ema = (v: number[], n: number): number => v.reduce((e, x) => e + (x - e) * (2 / (n + 1)), v[0] ?? 0);
+    const trends = await Promise.all(["15m", "1H", "4H", "1D"].map(async (tf) => {
+      try {
+        const rows = (await fetchCandles(p.symbol, tf)).slice().sort((a, b) => a.timestamp - b.timestamp);
+        if (rows.length < 50) return { tf, trend: "N/A" };
+        const closes = rows.map((c) => c.close);
+        const last = closes[closes.length - 1] ?? 0;
+        const fast = ema(closes, 20);
+        const slow = ema(closes, 50);
+        const trend = last > fast && fast > slow ? "BULLISH" : last < fast && fast < slow ? "BEARISH" : "SIDEWAYS";
+        return { tf, trend };
+      } catch {
+        return { tf, trend: "N/A" };
+      }
+    }));
+    status.textContent = trends.map((t) => `${t.tf}: ${t.trend}`).join(" · ");
+    const known = trends.filter((t) => t.trend !== "N/A");
+    const same = known.filter((t) => t.trend === p.bias).length;
+    align.textContent = !known.length || (p.bias !== "BULLISH" && p.bias !== "BEARISH")
+      ? "Not available"
+      : `${same}/${known.length} match ${p.bias} · ${same >= 3 ? "Strong" : same === 2 ? "Partial" : "Weak"}`;
+  }
+
+  async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
     const key = keyOf(p);
         const el = offscreen ?? card(key);
     if (!el) return;
