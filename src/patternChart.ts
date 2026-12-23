@@ -875,7 +875,7 @@ export function initPatternCharts(
       const k = shot.width / (host.querySelector<HTMLElement>(".pc-chart")?.clientWidth || shot.width);
       const lines = [
         `${p.symbol} · ${p.timeframe} · ${p.pattern} · ${p.bias}`,
-        `Confirmed: ${fmtTime(new Date(p.confirmedAt ?? Date.now()).getTime())}`,
+        `${p.status}: ${fmtTime((p as Found & { at: number }).at)}`,
         ...[...host.querySelectorAll(".pc-verify div div")].map((d) => d.textContent ?? ""),
       ];
       const out = document.createElement("canvas");
