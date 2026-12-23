@@ -1791,7 +1791,7 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
       m.chart.timeScale().subscribeVisibleLogicalRangeChange(() => positionVLines(m));
       // shuru me last 60 candles; peeche scroll karke entry tak ja sakte ho
       if (view.length > 60) {
-        m.chart.timeScale().setVisibleLogicalRange({ from: view.length - 60, to: view.length - 1 });
+        m.chart.timeScale().setVisibleLogicalRange({ from: saved ? 0 : view.length - 60, to: view.length - 1 });
       } else {
         m.chart.timeScale().fitContent();
       }
