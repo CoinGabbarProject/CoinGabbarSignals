@@ -36,7 +36,7 @@ async function takeShot(target: string | Record<string, string>): Promise<Uint8A
       void request.continue({ url: u.href });
     });
     await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 90_000 });
-    const chart = await page.waitForSelector(".pc-inline-detail .pc-chart canvas", { visible: true, timeout: 60_000 });
+    const chart = await page.waitForSelector(".pc-inline-detail .pc-chart canvas", { visible: true, timeout: 90_000 });
     if (!chart) return null;
     await new Promise((r) => setTimeout(r, 3000)); // let candles and labels paint
     const box = await page.$(".pc-inline-detail .pc-chart");
