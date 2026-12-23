@@ -87,3 +87,30 @@ export async function sendPatternImage(x: PatternCallInput): Promise<void> {
     console.warn("[pattern image] failed:", e instanceof Error ? e.message : String(e));
   }
 }
+
+// Backup image for a pattern alert, drawn from the same candles that found the pattern.
+export function alertPng(
+  symbol: string,
+  timeframe: PatternCallInput["timeframe"],
+  p: {
+    name: string; bias: string; confirm: string; fail: string;
+    touches: { i: number; price: number }[]; lines: { i: number; price: number }[][];
+  },
+  candles: Candle[]
+): Uint8Array<ArrayBuffer> {
+  const point = (q: { i: number; price: number }) => ({
+    t: candles[Math.min(candles.length - 1, Math.max(0, q.i))]!.timestamp,
+    price: q.price,
+  });
+  const level = (text: string) => Number(text.match(/\d+(?:\.\d+)?(?:e-?\d+)?/gi)?.pop() ?? NaN);
+  const levels = ([
+    ["Confirm", level(p.confirm), "#2f6fed"],
+    ["Invalid", level(p.fail), "#e5484d"],
+  ] as const).filter((l) => Number.isFinite(l[1]) && l[1] > 0);
+  const input = {
+    symbol, timeframe, pattern: p.name,
+    shape: { touches: p.touches.map(point), lines: p.lines.map((l) => l.map(point)) },
+    call: { side: p.bias === "BEARISH" ? "SHORT" : "LONG" },
+  } as unknown as PatternCallInput;
+  return patternPng(input, candles, { label: p.bias, levels });
+}
