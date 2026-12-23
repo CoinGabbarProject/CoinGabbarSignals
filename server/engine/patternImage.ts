@@ -58,7 +58,7 @@ export function patternPng(
   ).join("");
 
   const title = `${x.symbol} · ${x.timeframe} · ${x.pattern}`.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" font-family="DejaVu Sans"><rect width="1000" height="600" fill="#fff"/><text x="20" y="34" font-size="22" fill="#142235">${title}</text><text x="980" y="34" font-size="20" text-anchor="end" fill="${color}">${x.call.side}</text>${body}${shape}${marks}<text x="20" y="592" font-size="12" fill="#888">CoinGabbar Signals · Not financial advice</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" font-family="DejaVu Sans"><rect width="1000" height="600" fill="#fff"/><text x="20" y="34" font-size="22" fill="#142235">${title}</text><text x="980" y="34" font-size="20" text-anchor="end" fill="${color}">${alert?.label ?? x.call.side}</text>${body}${shape}${marks}<text x="20" y="592" font-size="12" fill="#888">CoinGabbar Signals · Not financial advice</text></svg>`;
 
   const png = new Resvg(svg, {
     font: { fontFiles: [FONT], loadSystemFonts: false, defaultFontFamily: "DejaVu Sans" },
