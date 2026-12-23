@@ -467,6 +467,51 @@ export function initPatternCharts(
     show("liq", d.longLiquidationPct == null ? na : `Longs ${d.longLiquidationPct.toFixed(0)}% · Shorts ${(100 - d.longLiquidationPct).toFixed(0)}%`);
   }
 
+    // Section 10: closed signals of this pattern (R = profit / initial risk)
+  type Trade = {
+    strategyVersion?: string | null; rationale?: string; status?: string; side?: string;
+    entry?: number; stop?: number; exit?: number; outcomeClosed?: boolean; outcomeAt?: number;
+  };
+  async function loadPerformance(p: Found, el: Element): Promise<void> {
+    const show = (key: string, text: string): void => {
+      const cell = el.querySelector(`[data-perf="${key}"]`);
+      if (cell) cell.textContent = text;
+    };
+    const all = (text: string): void => ["win", "exp", "dd", "avg"].forEach((k) => show(k, text));
+    try {
+      const res = await fetch("https://coingabbarsignals-1.onrender.com/api/v1/signals?limit=2000");
+      if (!res.ok) throw new Error(String(res.status));
+      const body = (await res.json()) as Trade[] | { signals?: Trade[]; data?: Trade[] };
+      const list = Array.isArray(body) ? body : (body.signals ?? body.data ?? []);
+      const results = list
+        .filter((t) =>
+          t.strategyVersion?.startsWith("PATTERN") &&
+          t.rationale?.startsWith(`${p.pattern} pattern`) &&
+          (["SL_HIT", "BE_HIT", "TP3_HIT", "CLOSED"].includes(t.status ?? "") || t.outcomeClosed === true))
+        .sort((a, b) => (a.outcomeAt ?? 0) - (b.outcomeAt ?? 0))
+        .flatMap((t) => {
+          const { entry, stop, exit } = t;
+          if (typeof entry !== "number" || typeof stop !== "number" || typeof exit !== "number" || entry === stop) return [];
+          return [((t.side === "SHORT" ? entry - exit : exit - entry)) / Math.abs(entry - stop)];
+        });
+      if (!results.length) return all("No closed trades yet");
+      const wins = results.filter((r) => r > 0);
+      let equity = 0, peak = 0, drawdown = 0;
+      for (const r of results) {
+        equity += r;
+        peak = Math.max(peak, equity);
+        drawdown = Math.max(drawdown, peak - equity);
+      }
+      const expectancy = equity / results.length;
+      show("win", `${((wins.length / results.length) * 100).toFixed(0)}% (${results.length} trades)`);
+      show("exp", `${expectancy >= 0 ? "+" : ""}${expectancy.toFixed(2)}R`);
+      show("dd", `${drawdown.toFixed(2)}R`);
+      show("avg", wins.length ? `+${(wins.reduce((a, b) => a + b, 0) / wins.length).toFixed(2)}R` : "No wins yet");
+    } catch {
+      all("Not available");
+    }
+  }
+
   async function openChart(p: Found, offscreen?: HTMLElement): Promise<IChartApi | undefined> {
     const key = keyOf(p);
         const el = offscreen ?? card(key);
