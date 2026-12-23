@@ -32,7 +32,10 @@ async function takeShot(target: string | Record<string, string>): Promise<Uint8A
     if (!chart) return null;
     await new Promise((r) => setTimeout(r, 3000)); // let candles and labels paint
     const box = await page.$(".pc-inline-detail .pc-chart");
-    if (!box) return null;
+        if (!box) return null;
+    // dark label text on the white chart, and no emoji (the server has no emoji font)
+    await page.addStyleTag({ content: '.pc-chart div[style*="z-index: 3"]{color:#142235 !important;background:rgba(255,255,255,.9) !important}' });
+    await page.evaluate(`document.querySelectorAll('.pc-chart div').forEach(d => { if (!d.children.length) d.textContent = d.textContent.replace('🕒 ', ''); })`);
     return new Uint8Array(await box.screenshot({ type: "png" }));
   } catch (e) {
     console.warn("[site shot] failed:", e instanceof Error ? e.message : String(e));
