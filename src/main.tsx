@@ -63,7 +63,8 @@ type DashboardSignal = {
   pnlR?: number;
   realizedR?: number;
     rMultiple?: number;
-  strategyVersion?: string | null;
+    strategyVersion?: string | null;
+  rationale?: string;
 };
 type SignalsResponse = {
   success?: boolean;
