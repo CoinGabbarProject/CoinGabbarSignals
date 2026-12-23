@@ -1805,7 +1805,41 @@ async function refreshMiniChart(m: MiniChart, signal: DashboardSignal): Promise<
   }
 }
 
-/** Draws the detected chart pattern and its name on the chart. */
+// The pattern that created a signal, as saved by the server
+type ShapeLines = { t: number; price: number }[][];
+const savedShapes = new Map<string, ShapeLines>();
+
+function patternName(signal: DashboardSignal): string {
+  return String(signal.rationale ?? "").split(" pattern confirmed")[0] || "Pattern";
+}
+
+async function loadSavedShape(signal: DashboardSignal): Promise<ShapeLines | null> {
+  const id = String(signal.id);
+  const cached = savedShapes.get(id);
+  if (cached) return cached;
+  try {
+    const symbol = String(signal.symbol).replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    const tf = String(signal.timeframe ?? "");
+    const res = await fetch(`${SIGNAL_API}/patterns/history?symbol=${symbol}&timeframe=${encodeURIComponent(tf)}&days=30&limit=100`);
+    if (!res.ok) return null;
+    const body = (await res.json()) as {
+      patterns?: { pattern?: string; confirmedAt?: string; shape?: { lines?: ShapeLines } }[];
+    };
+    const created = dashboardDate(signal.createdAt) ?? Date.now();
+    const gap = (at?: string): number => (at ? Math.abs(new Date(at).getTime() - created) : Number.MAX_SAFE_INTEGER);
+    const match = (body.patterns ?? [])
+      .filter((x) => x.pattern === patternName(signal) && x.shape?.lines?.length)
+      .sort((a, b) => gap(a.confirmedAt) - gap(b.confirmedAt))[0];
+    const lines = match?.shape?.lines;
+    if (!lines) return null;
+    savedShapes.set(id, lines);
+    return lines;
+  } catch {
+    return null;
+  }
+}
+
+/** Draws the chart pattern and its name on the chart. */
 const patternDrawings = new WeakMap<MiniChart, { series: ISeriesApi<"Line">[]; label: HTMLDivElement }>();
 function drawPattern(m: MiniChart, view: PatternCandle[]): void {
   let d = patternDrawings.get(m);
