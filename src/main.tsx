@@ -1841,7 +1841,7 @@ async function loadSavedShape(signal: DashboardSignal): Promise<ShapeLines | nul
 
 /** Draws the chart pattern and its name on the chart. */
 const patternDrawings = new WeakMap<MiniChart, { series: ISeriesApi<"Line">[]; label: HTMLDivElement }>();
-function drawPattern(m: MiniChart, view: PatternCandle[]): void {
+function drawPattern(m: MiniChart, view: PatternCandle[], signal: DashboardSignal): void {
   let d = patternDrawings.get(m);
   if (!d) {
     d = { series: [], label: document.createElement("div") };
