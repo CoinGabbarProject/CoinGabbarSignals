@@ -28,7 +28,7 @@ export function patternPng(
     ["SL", x.call.stop, "#e5484d"],
     ["TP1", x.call.tp1, "#12a875"],
     ["TP2", x.call.tp2, "#12a875"],
-  ] as const;
+  ];
   const prices = [...candles.flatMap((c) => [c.high, c.low]), ...levels.map((l) => l[1])];
   const max = Math.max(...prices);
   const min = Math.min(...prices);
