@@ -7,6 +7,7 @@ import { loadScanConfig } from "../config/env.js";
 import { detectStrictPatterns } from "../../shared/strictPatterns.js";
 import type { Detected } from "../../shared/strictPatterns.js";
 import { buildPatternCall } from "../../shared/patternCall.js";
+import { createMarketData as createDerivativesData } from "../engine/okxMarketData.js";
 import { publishPatternSignal } from "../engine/patternSignals.js";
 import { MongoSignalStore } from "../engine/mongoStore.js";
 import type { TechnicalScore, TradingCall } from "../../shared/patternCall.js";
