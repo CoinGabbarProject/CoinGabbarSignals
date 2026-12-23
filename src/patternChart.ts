@@ -894,7 +894,7 @@ export function initPatternCharts(
       if (!blob) return false;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `${p.symbol}_${p.timeframe}_${p.pattern.replace(/\W+/g, "-")}_${Date.now()}.png`;
+      a.download = `${p.symbol}_${p.timeframe}_${p.pattern.replace(/\W+/g, "-")}_${p.status}_${Date.now()}.png`;
       document.body.append(a);
       a.click();
       a.remove();
