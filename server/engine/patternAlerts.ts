@@ -325,7 +325,8 @@ export class PatternAlertService {
           }
         }
                         const text = formatPatternAlert(c.symbol, c.tf, c.p, c.price, c.times, this.cfg.timeZone, this.cfg.linkBase);
-        const withImage = !isCandlePattern(c.p) && await sendAlertPhoto(symbolToSlug(c.symbol), c.tf, text);
+                const slug = isCandlePattern(c.p) ? null : symbolToSlug(c.symbol);
+        const withImage = await sendAlertPhoto(slug, c.tf, text, () => alertPng(c.symbol, c.tf, c.p, c.candles));
         const r = withImage ? "sent" : await this.send(text);
                 if (r === "sent") {
           await this.markSeen(c.key, { slug: symbolToSlug(c.symbol), symbol: c.symbol, timeframe: c.tf, pattern: c.p.name, bias: c.p.bias, status: c.p.status, price: c.price, detectedAt: c.times.detected });
