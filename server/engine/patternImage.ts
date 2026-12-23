@@ -67,7 +67,8 @@ export async function sendPatternImage(x: PatternCallInput): Promise<void> {
   const chat = process.env.TELEGRAM_CHAT_ID ?? "";
   if (!token || !chat) return;
   try {
-    const candles = await createMarketData().getCandles(x.symbol, x.timeframe, 220, Date.now());
+        const exact = x.id ? await siteShot(x.id) : null;
+    const image = exact ?? patternPng(x, await createMarketData().getCandles(x.symbol, x.timeframe, 220, Date.now()));
     const form = new FormData();
     form.append("chat_id", chat);
     form.append("caption", `📐 ${x.symbol} · ${x.timeframe} · ${x.pattern} · ${x.call.side}`);
