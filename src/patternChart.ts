@@ -641,6 +641,49 @@ export function initPatternCharts(
           if (x.hi ? x.price > prev.price : x.price < prev.price) alt[alt.length - 1] = x;
         } else alt.push(x);
       }
+            const dbl = /double (top|bottom)/i.exec(p.pattern);
+      if (dbl) {
+        const top = dbl[1]!.toLowerCase() === "top";
+        for (let i = alt.length - 3; i >= 0; i--) {
+          const [a, m, b] = [alt[i]!, alt[i + 1]!, alt[i + 2]!];
+          const h = Math.abs(m.price - (a.price + b.price) / 2);
+          if (a.hi !== top || b.hi !== top || m.hi === top || Math.abs(a.price - b.price) > 0.25 * h) continue;
+          // skip if a later close already broke past the two tops / bottoms
+          const edge = top ? Math.max(a.price, b.price) : Math.min(a.price, b.price);
+          if (used.slice(b.i + 1).some((c) => (top ? c.close > edge : c.close < edge))) continue;
+          const pts = [a, m, b].map(({ i, price }) => ({ i, price }));
+          return { touches: pts, lines: [pts, [{ i: a.i, price: m.price }, { i: n - 1, price: m.price }]] };
+        }
+        return undefined;
+      }
+      if (/wedge|triangle/i.test(p.pattern)) {
+        type P = { i: number; price: number };
+        const fit = (q: P[]) => {
+          const mx = q.reduce((v, x) => v + x.i, 0) / q.length, my = q.reduce((v, x) => v + x.price, 0) / q.length;
+          const m = q.reduce((v, x) => v + (x.i - mx) * (x.price - my), 0) / q.reduce((v, x) => v + (x.i - mx) ** 2, 0);
+          return { m, at: (i: number) => my + m * (i - mx) };
+        };
+        for (let count = 8; count >= 5; count--) {
+          if (alt.length < count) continue;
+          const seg = alt.slice(-count), hs = seg.filter((x) => x.hi), ls = seg.filter((x) => !x.hi);
+          const u = fit(hs), d = fit(ls), from = seg[0]!.i, to = seg[count - 1]!.i;
+          const w0 = u.at(from) - d.at(from), w1 = u.at(to) - d.at(to);
+          if (!(w0 > 0 && w1 > 0)) continue;
+          // change of each line over the pattern, compared with its starting width
+          const up = (u.m * (to - from)) / w0, dn = (d.m * (to - from)) / w0, flat = 0.15, narrow = w1 / w0 < 0.8;
+          const ok =
+            /falling wedge/i.test(p.pattern) ? up < -flat && dn < -flat && narrow :
+            /rising wedge/i.test(p.pattern) ? up > flat && dn > flat && narrow :
+            /ascending/i.test(p.pattern) ? Math.abs(up) <= flat && dn > flat :
+            /descending/i.test(p.pattern) ? up < -flat && Math.abs(dn) <= flat :
+            up < -flat && dn > flat;
+          const near = (q: P[], l: typeof u) => q.every((x) => Math.abs(x.price - l.at(x.i)) <= 0.15 * w0);
+          if (!ok || !near(hs, u) || !near(ls, d)) continue;
+          const line = (l: typeof u) => [{ i: from, price: l.at(from) }, { i: to, price: l.at(to) }];
+          return { touches: seg.map(({ i, price }) => ({ i, price })), lines: [line(u), line(d)] };
+        }
+        return undefined;
+      }
       const want = Math.max(4, Math.min(8, p.points ?? 5));
       const tail = alt.slice(-want).map(({ i, price }) => ({ i, price }));
       return tail.length >= 3 ? { touches: tail, lines: [tail] } : undefined;
