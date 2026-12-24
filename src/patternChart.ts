@@ -797,7 +797,8 @@ export function initPatternCharts(
       const measured =
         /double (top|bottom)/i.test(p.pattern) && tp.length >= 3 ? Math.abs(tp[1]! - mean([tp[0]!, tp[2]!])) :
         /triple (top|bottom)/i.test(p.pattern) && tp.length >= 5 ? Math.abs(pick(tp[1]!, tp[3]!) - mean([tp[0]!, tp[2]!, tp[4]!])) :
-        /three (rising valleys|falling peaks)/i.test(p.pattern) && tp.length >= 5 ? Math.abs(pick(tp[1]!, tp[3]!) - tp[0]!) : 0;
+        /three (rising valleys|falling peaks)/i.test(p.pattern) && tp.length >= 5 ? Math.abs(pick(tp[1]!, tp[3]!) - tp[0]!) :
+        /cup & handle/i.test(p.pattern) && tp.length >= 4 ? Math.abs(pick(tp[0]!, tp[2]!) - tp[1]!) : 0;
       const height = measured > 0 ? measured : spanHeight;
       const n = candles.length;
       const step = sec(n - 1) - sec(n - 2);
