@@ -377,7 +377,7 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
     const end = brk >= 0 ? { i: brk, price: neckline } : { i: last, price: Math.min(hi, Math.max(lo, lastClose)) };
     const handle = h.i > r.i ? bowl(r, h, h.i < last ? end : h) : [];
     const rim = lines[lines.length - 1];
-    return [{ pts: cup }, ...(handle.length ? [{ pts: handle }] : []), ...(rim && rim.length > 1 ? [{ pts: rim, dashed: true }] : [])];
+    return [{ pts: cup }, ...(handle.length ? [{ pts: handle, w: 3 }] : []), ...(rim && rim.length > 1 ? [{ pts: rim, dashed: true }] : [])];
   }
     if (/rounding (bottom|top)/i.test(name) && t.length >= 3) {
     const [l, mid, r] = t as [Pt2, Pt2, Pt2];
