@@ -371,7 +371,10 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
       cup.push({ i, price: bot.price + (rimAt(i) - bot.price) * u * u });
     }
     const lo = Math.min(h.price, r.price), hi = Math.max(h.price, r.price);
-    const end = { i: last, price: Math.min(hi, Math.max(lo, lastClose)) };
+    const neckline = lines[lines.length - 1]?.[0]?.price ?? r.price;
+    const inverted = /inverted/i.test(name);
+    const brk = (cs as Candle[] | undefined)?.findIndex((c, i) => i > h.i && (inverted ? c.close < neckline : c.close > neckline)) ?? -1;
+    const end = brk >= 0 ? { i: brk, price: neckline } : { i: last, price: Math.min(hi, Math.max(lo, lastClose)) };
     const handle = h.i > r.i ? bowl(r, h, h.i < last ? end : h) : [];
     const rim = lines[lines.length - 1];
     return [{ pts: cup }, ...(handle.length ? [{ pts: handle }] : []), ...(rim && rim.length > 1 ? [{ pts: rim, dashed: true }] : [])];
