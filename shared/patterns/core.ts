@@ -333,7 +333,7 @@ function cupHandle(x: Ctx): Raw[] {
     if (hLen < 3 || hLen > Math.max(10, len / 3)) continue;
     let hLow = Infinity, hLowI = R.i; for (let j = R.i + 1; j <= hEnd; j++) if (c[j]!.low < hLow) { hLow = c[j]!.low; hLowI = j; }
     const retr = (R.price - hLow) / depth;
-    if (retr < 0.1 || retr > 0.5 || hLow < bottom + 0.5 * depth) continue;  // shallow handle in upper half
+    if (retr < 0.1 || retr > 0.34 || hLow < bottom + 0.5 * depth) continue;  // shallow handle in upper half
     const p1 = { i: L.i, price: L.price }, p2 = { i: bi, price: bottom }, p3 = { i: R.i, price: R.price }, p4 = { i: hLowI, price: hLow };
     out.push({
       points: [p1, p2, p3, p4], lines: [[p1, p2, p3], [p3, p4], [{ i: L.i, price: edge }, { i: last, price: edge }]],
