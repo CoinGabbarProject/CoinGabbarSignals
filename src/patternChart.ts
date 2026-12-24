@@ -739,8 +739,8 @@ export function initPatternCharts(
         position: x.price >= (candles[x.i]!.high + candles[x.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
         shape: "circle" as const,
         color,
-        text: String(k + 1),
-      })));
+                text: String(k + 1),
+      })).concat(brkMark as never[]).sort((a, b) => a.time - b.time));
             // zoom to the pattern: a little room on the left, never fewer than 40 candles
       const start = Math.min(...found.touches.map((x) => x.i), ...found.lines.flat().map((x) => x.i));
       first = Math.max(0, Math.min(start - 8, candles.length - 40));
