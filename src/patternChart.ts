@@ -729,6 +729,11 @@ export function initPatternCharts(
         });
         area.setData(fill.map((x) => ({ time: timeAt(x.i), value: x.price })));
       }
+            // Double Top / Bottom: mark the first close through the neckline
+      const nl = /double (top|bottom)/i.test(p.pattern) ? found.touches[1]?.price : undefined;
+      const down = /top/i.test(p.pattern);
+      const brk = nl === undefined ? -1 : candles.findIndex((c, i) => i > found.touches[2]!.i && (down ? c.close < nl : c.close > nl));
+      const brkMark = brk < 0 ? [] : [{ time: sec(brk), position: down ? ("aboveBar" as const) : ("belowBar" as const), shape: "square" as const, color: "#f97316", text: "Breakout" }];
       createSeriesMarkers(series, found.touches.map((x, k) => ({ x, k })).filter(({ x }) => x.i >= 0 && x.i < candles.length).map(({ x, k }) => ({
         time: sec(x.i),
         position: x.price >= (candles[x.i]!.high + candles[x.i]!.low) / 2 ? ("aboveBar" as const) : ("belowBar" as const),
