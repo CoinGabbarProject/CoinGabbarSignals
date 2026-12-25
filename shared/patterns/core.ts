@@ -540,7 +540,14 @@ function boundary(x: Ctx, kind: PatternKind): BCand[] {
       case 'broadening': ok = mu >= 0.2 * W && md <= -0.2 * W && ratio >= 1.35; break;
       default: break;
     }
-    if (!ok) continue;
+        if (!ok) continue;
+    if (kind === 'rectangle') {
+      // flat lines; bias follows the move that led into the box
+      const top = avg(H.map(p => p.price)), bot = avg(L.map(p => p.price));
+      u.at = () => top; d.at = () => bot;
+      const move = c[start]!.close - c[Math.max(0, start - 20)]!.close;
+      bias = move > top - bot ? 'BULLISH' : move < bot - top ? 'BEARISH' : 'NEUTRAL';
+    }
     if (conv) {
       const apex = (d.b - u.b) / (u.m - d.m);
       if (!(apex > last) || (last - start) / (apex - start) > 0.9) continue;     // not past the apex
