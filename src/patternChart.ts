@@ -348,6 +348,22 @@ function shapeFor(name: string, t: Pt2[], lines: Pt2[][], last: number, lastClos
     }));
     return [{ pts: zig, w: 3 }, ...levels];
   }
+    // Rectangle: lead-in leg + zigzag + breakout leg between two flat solid lines
+  if (/rectangle/i.test(name) && t.length >= 5 && lines.length >= 2) {
+    const top = lines[0]![0]!.price, bot = lines[1]![0]!.price;
+    const first = t[0]!, end = t[t.length - 1]!;
+    const fromTop = first.price > (top + bot) / 2;
+    const zig: Pt2[] = [...t];
+    let lead: Pt2 | null = null;
+    for (let i = Math.max(0, first.i - 25); cs && i < first.i; i++) {
+      const v = fromTop ? cs[i]!.low : cs[i]!.high;
+      if (!lead || (fromTop ? v < lead.price : v > lead.price)) lead = { i, price: v };
+    }
+    if (lead && (fromTop ? lead.price < bot : lead.price > top)) zig.unshift(lead);
+    if (last > end.i && (lastClose > top || lastClose < bot)) zig.push({ i: last, price: lastClose });
+    const flat = (price: number): Shape => ({ pts: [{ i: first.i, price }, { i: last, price }], w: 3 });
+    return [{ pts: zig }, flat(top), flat(bot)];
+  }
   if (/head & shoulders/i.test(name) && t.length >= 5) {
     const [ls, n1, hd, n2, rs] = t as [Pt2, Pt2, Pt2, Pt2, Pt2];
     if (n2.i === n1.i) return null;
