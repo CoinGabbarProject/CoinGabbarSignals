@@ -244,8 +244,8 @@ function callHtml(p: Found): string {
   const t = p.analysis?.technical;
   if (!t) return "";
   const c = p.analysis.call;
-  const row = (label: string, x: { score: number; note: string }): string =>
-    `<div><span>${label} · ${esc(x.score)}/25</span>${esc(x.note)}</div>`;
+      <div class="pc-tech-head"><span>Technical Score ${esc(t.score)}/100</span><span class="${cls(t.direction)}">${esc(t.direction)}</span></div>
+    <div class="pcx-grid">${row("Trend", t.trend)}${row("RSI", t.rsi)}${row("Volume", t.volume)}${row("S/R", t.sr)}</div>
   const cls = (d: string): string => (d === "BULLISH" ? "pc-up" : d === "BEARISH" ? "pc-down" : "pc-flat");
   const tech = `<div class="pc-tech">
     <div class="pc-tech-head"><span>Technical Score ${esc(t.score)}/100</span><span class="${cls(t.direction)}">${esc(t.direction)}</span></div>
