@@ -247,8 +247,7 @@ function callHtml(p: Found): string {
       
   const cls = (d: string): string => (d === "BULLISH" ? "pc-up" : d === "BEARISH" ? "pc-down" : "pc-flat");
   const tech = `<div class="pc-tech">
-    <div class="pc-tech-head"><span>Technical Score ${esc(t.score)}/100</span><span class="${cls(t.direction)}">${esc(t.direction)}</span></div>
-    <div class="pcx-grid">${row("Trend", t.trend)}${row("RSI", t.rsi)}${row("Volume", t.volume)}${row("S/R", t.sr)}</div>
+    <div class="pc-tech-head"><span>Pattern only</span></div>
     ${c ? "" : `<div class="pc-note">No Trading Call: ${esc(p.analysis.callNote)}</div>`}
   </div>`;
   if (!c) return tech;
