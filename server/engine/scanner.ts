@@ -244,6 +244,8 @@ export async function buildForSymbol(symbol: string, tf: Timeframe, s: ScanSetti
  * TP/SL hit tracking is NOT part of this step: ACTIVE means "entry window still open".
  */
 export async function persistSignal(signal: FinalSignal, store: SignalStore, now: number): Promise<ScanOutcome> {
+    // PATTERN_ONLY=true: indicator (EMA/RSI/SMC/Liquidation) calls are not published.
+  if (process.env.PATTERN_ONLY === "true") signal = { ...signal, direction: "WAIT" };
   await store.saveLatest(signal);
   if (signal.direction !== "LONG" && signal.direction !== "SHORT") return "not_emitted";
   // One signal at a time per pair + timeframe: nothing new until the open one is complete
