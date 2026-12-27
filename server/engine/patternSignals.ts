@@ -41,7 +41,7 @@ export function toSignal(x: PatternCallInput, now: number): FinalSignal {
   const tp3 = Number((call.entry + side * risk * 4).toPrecision(6));
   const zone = risk * ENTRY_ZONE_R;
   const at = new Date(now).toISOString();
-  const reason = `${x.pattern} pattern confirmed (${tf}) · Technical score ${technical.score}/100`;
+  const reason = `${x.pattern} pattern confirmed (${tf}) · Pattern quality ${call.confidence}/100`;
   return {
     id: `PAT-${x.symbol}-${tf}-${call.side}-${call.calledAt}`,
     symbol: x.symbol,
