@@ -134,8 +134,7 @@ if ((p.score ?? 0) < MIN_SCORE) return none(`Pattern quality too low (${p.score 
     if ((side === 1 ? c.low <= stop : c.high >= stop)) return none("Stop loss already hit");
     if ((side === 1 ? c.high >= tp1 : c.low <= tp1)) return none("TP1 already reached");
   }
-
-  const confidence = p.score ? Math.round(technical.score * 0.6 + p.score * 0.4) : technical.score;
+const confidence = Math.round(p.score ?? 0);
 
   return {
     technical,
