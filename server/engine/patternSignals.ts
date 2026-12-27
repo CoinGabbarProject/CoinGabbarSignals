@@ -70,7 +70,7 @@ export function toSignal(x: PatternCallInput, now: number): FinalSignal {
     structure: {}, liquidity: {}, derivatives: {}, marketContext: {},
     reasoning: {
       primaryReason: reason,
-      confirmations: [technical.trend, technical.rsi, technical.volume, technical.sr].map((p) => p.note),
+      confirmations: [`${x.pattern} breakout confirmed`],
       conflicts: [],
       warnings: [],
       invalidation: `Price beyond ${call.stop}`,
