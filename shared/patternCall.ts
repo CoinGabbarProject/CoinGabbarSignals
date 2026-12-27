@@ -113,7 +113,7 @@ export function buildPatternCall(
 
   if (p.bias === "NEUTRAL") return none("Pattern direction is neutral");
   if (p.status !== "CONFIRMED") return none("Waiting for pattern confirmation");
-  if (direction !== p.bias) return none(`Technicals do not confirm ${p.bias.toLowerCase()} (${technical.score}/100)`);
+if ((p.score ?? 0) < MIN_SCORE) return none(`Pattern quality too low (${p.score ?? 0}/100)`);
   if (lastIndex - anchor > MAX_CALL_AGE) return none("Breakout is too old");
 
   const side = p.bias === "BULLISH" ? 1 : -1;
